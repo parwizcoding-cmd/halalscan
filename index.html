@@ -1,0 +1,2158 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>HalalScan Global — Product & Meal Protein Scanner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <style>
+        :root {
+            --font-rtl: 'Vazirmatn', 'Inter', sans-serif;
+            --font-ltr: 'Inter', 'Vazirmatn', sans-serif;
+        }
+
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            background-color: #070b14;
+            color: #f8fafc;
+            font-family: var(--font-ltr);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html[dir="rtl"] body {
+            font-family: var(--font-rtl);
+        }
+
+        @keyframes scanSweep {
+            0% {
+                top: 8%;
+                opacity: 0.45;
+            }
+
+            50% {
+                top: 88%;
+                opacity: 1;
+            }
+
+            100% {
+                top: 8%;
+                opacity: 0.45;
+            }
+        }
+
+        .scan-laser {
+            position: absolute;
+            left: 6%;
+            right: 6%;
+            height: 3px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, transparent, #10b981, #a7f3d0, #10b981, transparent);
+            box-shadow: 0 0 22px rgba(16, 185, 129, 0.95);
+            animation: scanSweep 2.1s ease-in-out infinite;
+        }
+
+        .meal-laser {
+            background: linear-gradient(90deg, transparent, #f59e0b, #fde68a, #f59e0b, transparent);
+            box-shadow: 0 0 22px rgba(245, 158, 11, 0.95);
+        }
+
+        @keyframes pulseRing {
+            0% {
+                transform: scale(1);
+                opacity: 0.65;
+            }
+
+            100% {
+                transform: scale(1.26);
+                opacity: 0;
+            }
+        }
+
+        .shutter-pulse::after {
+            content: "";
+            position: absolute;
+            inset: -6px;
+            border-radius: 9999px;
+            border: 2px solid currentColor;
+            opacity: 0.6;
+            animation: pulseRing 2.1s ease-out infinite;
+        }
+    </style>
+</head>
+
+<body class="min-h-[100dvh] flex flex-col">
+
+    <!-- =======================================================================
+       SCREEN 1: FULL-SCREEN DUAL-MODE LIVE SCANNER
+  ======================================================================== -->
+    <div id="scanner-screen"
+        class="relative flex-1 min-h-[100dvh] flex flex-col justify-between bg-slate-950 overflow-hidden">
+        <!-- Live Camera Video Stream -->
+        <video id="camera-video" playsinline autoplay muted
+            class="hidden absolute inset-0 w-full h-full object-cover"></video>
+
+        <!-- Captured / Uploaded Photo Backdrop -->
+        <img id="captured-backdrop" src="" alt=""
+            class="hidden absolute inset-0 w-full h-full object-cover opacity-50" />
+
+        <!-- Ambient Vignette -->
+        <div
+            class="absolute inset-0 bg-gradient-to-b from-slate-950/92 via-slate-950/35 to-slate-950/95 pointer-events-none">
+        </div>
+
+        <!-- TOP HEADER: Brand + Language Switcher + Mode Toggle -->
+        <header class="relative z-20 px-4 sm:px-6 pt-3.5 pb-2 max-w-2xl w-full mx-auto space-y-3">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div id="brand-icon-box"
+                        class="w-9 h-9 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center shadow-md transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10" />
+                        </svg>
+                    </div>
+                    <div>
+                        <span
+                            class="text-base sm:text-lg font-extrabold tracking-tight text-white block leading-none">HalalScan</span>
+                        <span id="live-mode-badge" class="text-[10px] font-bold text-emerald-400 tracking-wide">BARCODE
+                            + OPEN FOOD FACTS + AI</span>
+                    </div>
+                </div>
+
+                <!-- Language Selector -->
+                <div class="flex items-center bg-white/10 backdrop-blur-md p-1 rounded-xl border border-white/15"
+                    role="group" aria-label="Language">
+                    <button type="button" data-lang="fa"
+                        class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-emerald-500 text-slate-950">فارسی</button>
+                    <button type="button" data-lang="fr"
+                        class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white">FR</button>
+                    <button type="button" data-lang="en"
+                        class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white">EN</button>
+                    <button type="button" data-lang="ar"
+                        class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white">عربي</button>
+                </div>
+            </div>
+
+            <!-- DUAL MODE SWITCHER: 1) Product & Barcode | 2) Cooked Meal & Protein -->
+            <div class="grid grid-cols-2 gap-1.5 bg-white/10 backdrop-blur-md p-1.5 rounded-2xl border border-white/15">
+                <button type="button" id="mode-product-btn"
+                    class="py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer flex items-center justify-center gap-2 bg-emerald-500 text-slate-950 shadow-sm">
+                    <span>🛒</span>
+                    <span id="mode-product-label">فروشگاه و بارکد</span>
+                </button>
+                <button type="button" id="mode-meal-btn"
+                    class="py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer flex items-center justify-center gap-2 text-slate-200 hover:text-white">
+                    <span>🍲</span>
+                    <span id="mode-meal-label">اسکن غذا و پروتئین</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Non-blocking Inline Toast Banner -->
+        <div id="toast-box" class="hidden relative z-30 max-w-md w-full mx-auto px-4 pt-1">
+            <div
+                class="rounded-2xl bg-slate-900/95 backdrop-blur border border-emerald-500/35 px-4 py-2.5 text-xs sm:text-sm text-emerald-200 font-medium text-center shadow-xl">
+                <span id="toast-text"></span>
+            </div>
+        </div>
+
+        <!-- CENTER VIEWFINDER FRAME -->
+        <main class="relative z-20 flex-1 flex flex-col items-center justify-center px-5 py-2">
+            <div id="viewfinder-box"
+                class="relative w-64 h-64 sm:w-72 sm:h-72 rounded-3xl border border-white/20 bg-white/[0.03] backdrop-blur-[2px] flex flex-col items-center justify-center overflow-hidden shadow-2xl">
+                <!-- 4 Corner Guides -->
+                <span
+                    class="vf-corner absolute top-3.5 left-3.5 w-7 h-7 border-t-[3px] border-l-[3px] border-emerald-400 rounded-tl-xl transition-colors"></span>
+                <span
+                    class="vf-corner absolute top-3.5 right-3.5 w-7 h-7 border-t-[3px] border-r-[3px] border-emerald-400 rounded-tr-xl transition-colors"></span>
+                <span
+                    class="vf-corner absolute bottom-3.5 left-3.5 w-7 h-7 border-b-[3px] border-l-[3px] border-emerald-400 rounded-bl-xl transition-colors"></span>
+                <span
+                    class="vf-corner absolute bottom-3.5 right-3.5 w-7 h-7 border-b-[3px] border-r-[3px] border-emerald-400 rounded-br-xl transition-colors"></span>
+
+                <!-- Animated Laser -->
+                <div id="scan-laser-el" class="scan-laser"></div>
+
+                <!-- Idle Reticle Graphic -->
+                <div id="idle-reticle" class="flex flex-col items-center gap-2 text-white/50 px-4 text-center">
+                    <svg id="reticle-product-svg" class="w-12 h-12" fill="none" stroke="currentColor" stroke-width="1.5"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                    </svg>
+                    <svg id="reticle-meal-svg" class="hidden w-12 h-12 text-amber-300/75" fill="none"
+                        stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M12 6v6m0 0v6m0-6h6m-6 0H6M4 15h16a8 8 0 01-16 0z" />
+                    </svg>
+                    <span id="reticle-caption" class="text-[11px] font-mono tracking-wider uppercase">EAN • QR • PACKAGE
+                        • LABEL</span>
+                </div>
+
+                <!-- Loading Overlay -->
+                <div id="loading-overlay"
+                    class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-sm flex flex-col items-center justify-center gap-3 p-4 text-center">
+                    <div id="loading-spinner"
+                        class="w-10 h-10 rounded-full border-4 border-emerald-500/30 border-t-emerald-400 animate-spin">
+                    </div>
+                    <span id="loading-status-text" class="text-xs sm:text-sm font-bold text-emerald-300 leading-snug">
+                        در حال بررسی...
+                    </span>
+                </div>
+            </div>
+
+            <!-- Guidance Subtitle -->
+            <p id="scanner-subtitle"
+                class="mt-3.5 text-xs sm:text-sm font-semibold text-slate-200 text-center max-w-sm leading-relaxed">
+                بارکد، روی بسته یا جدول ترکیبات را اسکن کنید تا اطلاعات کامل بیاید
+            </p>
+        </main>
+
+        <!-- BOTTOM CONTROLS: Shutter + Upload + Barcode Lookup (hidden in Meal mode) -->
+        <footer class="relative z-20 px-4 sm:px-6 pb-5 pt-2 max-w-md w-full mx-auto flex flex-col items-center gap-3">
+            <!-- Camera Action Row -->
+            <div class="w-full flex items-center justify-center gap-7">
+                <!-- Gallery Upload -->
+                <label for="gallery-upload-input"
+                    class="w-12 h-12 rounded-2xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white flex items-center justify-center cursor-pointer transition active:scale-95"
+                    title="Upload Photo">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                </label>
+                <input id="gallery-upload-input" type="file" accept="image/*" class="hidden" />
+
+                <!-- Primary Circular Camera Shutter Button -->
+                <button type="button" id="camera-shutter-btn"
+                    class="relative shutter-pulse w-20 h-20 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center shadow-xl shadow-emerald-500/30 cursor-pointer transition transform active:scale-95"
+                    aria-label="Camera Scan">
+                    <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </button>
+
+                <!-- Direct Native Mobile Camera Capture -->
+                <label for="native-camera-input"
+                    class="w-12 h-12 rounded-2xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white flex items-center justify-center cursor-pointer transition active:scale-95"
+                    title="Take Photo">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                    </svg>
+                </label>
+                <input id="native-camera-input" type="file" accept="image/*" capture="environment" class="hidden" />
+            </div>
+
+            <!-- Direct Barcode Lookup Bar (Shown in Product Mode) -->
+            <div id="barcode-bar-wrapper"
+                class="w-full bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-2 flex items-center gap-2">
+                <input id="barcode-input" type="text" inputmode="numeric" dir="ltr" value="3168930175216"
+                    placeholder="EAN / Barcode (e.g. 3168930175216)"
+                    class="flex-1 min-w-0 bg-slate-950/75 text-white placeholder-slate-400 text-xs sm:text-sm font-mono px-3 py-2 rounded-xl border border-white/10 focus:outline-none focus:border-emerald-400" />
+                <button type="button" id="barcode-lookup-btn"
+                    class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold whitespace-nowrap transition cursor-pointer shadow-xs">
+                    اسکن بارکد
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- =======================================================================
+       SCREEN 2: REPORT SHEET (SUPPORTS BOTH PRODUCT & COOKED MEAL PROTEIN)
+  ======================================================================== -->
+    <div id="result-screen" class="hidden min-h-[100dvh] bg-slate-100 text-slate-900 flex flex-col">
+        <!-- Top Bar -->
+        <header
+            class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <button type="button" id="new-scan-btn"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition cursor-pointer">
+                <svg class="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" stroke-width="2.4"
+                    viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+                <span id="new-scan-text">اسکن جدید</span>
+            </button>
+
+            <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <button type="button" data-lang="fa"
+                    class="res-lang-btn px-2 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-emerald-700 shadow-xs">فارسی</button>
+                <button type="button" data-lang="fr"
+                    class="res-lang-btn px-2 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600">FR</button>
+                <button type="button" data-lang="en"
+                    class="res-lang-btn px-2 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600">EN</button>
+                <button type="button" data-lang="ar"
+                    class="res-lang-btn px-2 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600">عربي</button>
+            </div>
+        </header>
+
+        <!-- Report Cards Container -->
+        <main class="flex-1 max-w-2xl w-full mx-auto px-4 sm:px-6 py-5 space-y-4 pb-12">
+            <!-- Personal Dietary & Allergy Filter Pills -->
+            <section class="bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-xs">
+                <div id="profile-filter-title" class="text-[11px] font-extrabold text-slate-500 mb-2">
+                    فیلتر حساسیت و رژیم شخصی شما:
+                </div>
+                <div id="profile-pills-row" class="flex flex-wrap gap-1.5">
+                    <button type="button" data-filter="halal"
+                        class="filter-pill px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer bg-emerald-600 text-white border-emerald-600">
+                        ☪ حلال (Halal)
+                    </button>
+                    <button type="button" data-filter="gluten"
+                        class="filter-pill px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer bg-slate-50 text-slate-700 border-slate-200">
+                        🌾 بدون گلوتن
+                    </button>
+                    <button type="button" data-filter="lactose"
+                        class="filter-pill px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer bg-slate-50 text-slate-700 border-slate-200">
+                        🥛 بدون لاکتوز
+                    </button>
+                    <button type="button" data-filter="lowSugar"
+                        class="filter-pill px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer bg-slate-50 text-slate-700 border-slate-200">
+                        🍬 کم‌قند
+                    </button>
+                    <button type="button" data-filter="nuts"
+                        class="filter-pill px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer bg-slate-50 text-slate-700 border-slate-200">
+                        🥜 بدون مغزها
+                    </button>
+                </div>
+            </section>
+
+            <!-- Header Card (Product or Cooked Meal Title + Photo) -->
+            <section
+                class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-xs flex items-start gap-4">
+                <img id="res-product-img" src="" alt="Scanned Item"
+                    class="hidden w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover bg-slate-50 border border-slate-200 shrink-0" />
+                <div class="min-w-0 flex-1 space-y-1.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="res-barcode-tag"
+                            class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700"
+                            dir="ltr"></span>
+                        <span id="res-data-source-tag"
+                            class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700"></span>
+                    </div>
+                    <h1 id="res-product-name" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
+                    </h1>
+                    <p id="res-product-brand" class="text-xs sm:text-sm text-slate-500 font-semibold"></p>
+                </div>
+            </section>
+
+            <!-- COOKED MEAL PROTEIN HERO CARD (Visible only in Cooked Meal Mode) -->
+            <section id="meal-protein-hero"
+                class="hidden rounded-3xl bg-gradient-to-br from-amber-500 to-orange-600 text-white p-5 sm:p-6 shadow-md space-y-4">
+                <div class="flex items-center justify-between gap-4">
+                    <div>
+                        <div id="meal-protein-kicker" class="text-xs font-bold text-amber-100 uppercase tracking-wider">
+                            مجموع پروتئین این وعده غذایی
+                        </div>
+                        <div class="mt-1 flex items-baseline gap-2" dir="ltr">
+                            <span id="meal-protein-grams"
+                                class="text-4xl sm:text-5xl font-extrabold tracking-tight">0g</span>
+                            <span class="text-sm sm:text-base font-bold text-amber-100">PROTEIN</span>
+                        </div>
+                        <p id="meal-portion-note" class="text-xs text-amber-50 mt-1 font-medium"></p>
+                    </div>
+                    <div
+                        class="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-3xl shrink-0">
+                        💪
+                    </div>
+                </div>
+
+                <!-- 4 Macro Pills: Protein, Calories, Carbs, Fat -->
+                <div class="grid grid-cols-4 gap-2 pt-2 border-t border-white/20 text-center" dir="ltr">
+                    <div class="rounded-2xl bg-black/15 p-2.5">
+                        <div class="text-[10px] font-bold text-amber-100">PROTEIN</div>
+                        <div id="macro-protein-val" class="text-sm sm:text-base font-extrabold mt-0.5">0g</div>
+                    </div>
+                    <div class="rounded-2xl bg-black/15 p-2.5">
+                        <div class="text-[10px] font-bold text-amber-100">CALORIES</div>
+                        <div id="macro-kcal-val" class="text-sm sm:text-base font-extrabold mt-0.5">0 kcal</div>
+                    </div>
+                    <div class="rounded-2xl bg-black/15 p-2.5">
+                        <div class="text-[10px] font-bold text-amber-100">CARBS</div>
+                        <div id="macro-carbs-val" class="text-sm sm:text-base font-extrabold mt-0.5">0g</div>
+                    </div>
+                    <div class="rounded-2xl bg-black/15 p-2.5">
+                        <div class="text-[10px] font-bold text-amber-100">FAT</div>
+                        <div id="macro-fat-val" class="text-sm sm:text-base font-extrabold mt-0.5">0g</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Halal / Haram / Mashbooh Verdict Card -->
+            <section id="res-halal-card" class="rounded-3xl p-5 sm:p-6 border-2 shadow-xs space-y-3">
+                <div class="flex items-center gap-3.5">
+                    <div id="res-halal-badge-icon"
+                        class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl font-extrabold shrink-0">
+                        ✓
+                    </div>
+                    <div>
+                        <div id="res-halal-kicker" class="text-xs font-bold opacity-75">وضعیت شرعی (حلال / حرام)</div>
+                        <h2 id="res-halal-title" class="text-xl sm:text-2xl font-extrabold"></h2>
+                    </div>
+                </div>
+                <p id="res-halal-explanation" class="text-xs sm:text-sm leading-relaxed font-medium"></p>
+            </section>
+
+            <!-- Expiry Date & Shelf-Life Checker Card -->
+            <section id="res-expiry-card"
+                class="rounded-3xl p-5 sm:p-6 border-2 shadow-xs space-y-3 bg-white border-slate-200">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3.5">
+                        <div id="res-expiry-icon"
+                            class="w-13 h-13 w-12 h-12 rounded-2xl flex items-center justify-center text-xl font-extrabold shrink-0 bg-slate-100 text-slate-700">
+                            📅
+                        </div>
+                        <div>
+                            <div id="res-expiry-kicker" class="text-xs font-bold opacity-75">تاریخ انقضا و ماندگاری
+                            </div>
+                            <h3 id="res-expiry-title" class="text-base sm:text-lg font-extrabold"></h3>
+                        </div>
+                    </div>
+                    <span id="res-expiry-days-pill" class="text-xs font-extrabold px-3 py-1 rounded-full shrink-0"
+                        dir="ltr"></span>
+                </div>
+
+                <!-- Printed Dates / Fridge & Freezer Windows Grid -->
+                <div id="res-expiry-dates-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <div class="rounded-2xl bg-white/75 border border-black/10 p-3">
+                        <div id="res-expiry-slot1-label" class="text-[11px] font-bold opacity-70">تاریخ انقضا (EXP /
+                            DLC)</div>
+                        <div id="res-expiry-slot1-val" class="text-xs sm:text-sm font-extrabold mt-0.5" dir="ltr">—
+                        </div>
+                    </div>
+                    <div class="rounded-2xl bg-white/75 border border-black/10 p-3">
+                        <div id="res-expiry-slot2-label" class="text-[11px] font-bold opacity-70">تاریخ تولید / نوع
+                            انقضا</div>
+                        <div id="res-expiry-slot2-val" class="text-xs sm:text-sm font-extrabold mt-0.5" dir="ltr">—
+                        </div>
+                    </div>
+                </div>
+
+                <p id="res-expiry-advice" class="text-xs sm:text-sm leading-relaxed font-medium"></p>
+            </section>
+
+            <!-- Personal Filter Alert Box -->
+            <section id="res-personal-alert-box"
+                class="hidden rounded-2xl bg-rose-50 border border-rose-200 p-4 space-y-1.5">
+                <div id="res-personal-alert-title" class="text-xs sm:text-sm font-extrabold text-rose-900">
+                    ⚠️ هشدار بر اساس فیلتر شخصی شما:
+                </div>
+                <ul id="res-personal-alert-list"
+                    class="text-xs sm:text-sm text-rose-800 space-y-1 list-disc list-inside"></ul>
+            </section>
+
+            <!-- Daily Health Score Ring + Nutri-Score + Allergens (Product Mode) -->
+            <section id="product-health-card"
+                class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
+                <div class="flex items-center justify-between gap-4">
+                    <div class="space-y-2">
+                        <span id="res-health-kicker" class="text-xs font-bold text-slate-400">امتیاز سلامت و مصرف
+                            روزانه</span>
+                        <h3 id="res-health-summary" class="text-sm sm:text-base font-extrabold text-slate-900"></h3>
+                        <div class="flex flex-wrap items-center gap-2" dir="ltr">
+                            <span id="res-nutri-tag"
+                                class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-900 text-white">Nutri-Score:
+                                ?</span>
+                            <span id="res-nova-tag"
+                                class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800">NOVA:
+                                ?</span>
+                        </div>
+                    </div>
+
+                    <!-- Circular Score Ring -->
+                    <div class="relative w-20 h-20 shrink-0 flex items-center justify-center">
+                        <svg class="w-20 h-20 -rotate-90" viewBox="0 0 36 36">
+                            <path class="text-slate-100" stroke-width="3.5" stroke="currentColor" fill="none"
+                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                            <path id="res-score-arc" class="text-emerald-500" stroke-dasharray="70, 100"
+                                stroke-width="3.5" stroke-linecap="round" stroke="currentColor" fill="none"
+                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="res-score-num" class="text-base font-extrabold text-slate-900">70</span>
+                            <span class="text-[10px] font-bold text-slate-400">/100</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Allergens Row -->
+                <div class="pt-3 border-t border-slate-100 space-y-2">
+                    <div id="res-allergen-heading" class="text-xs font-extrabold text-slate-700">آلرژن‌های شناسایی‌شده:
+                    </div>
+                    <div id="res-allergen-tags" class="flex flex-wrap gap-2"></div>
+                </div>
+            </section>
+
+            <!-- Ingredients Breakdown (Product Ingredients OR Detected Cooked Meal Items with Grams & Protein) -->
+            <section class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-3.5">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 id="res-ingredients-heading" class="text-base sm:text-lg font-extrabold text-slate-900">
+                        مواد تشکیل‌دهنده واقعی و کدهای افزودنی
+                    </h3>
+                    <span id="res-ingredients-count"
+                        class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700"></span>
+                </div>
+
+                <!-- Raw Text / Chef Tip Box -->
+                <div id="res-raw-ingredients-box"
+                    class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                </div>
+
+                <!-- Decoded Items List -->
+                <div id="res-decoded-ingredients" class="space-y-2.5"></div>
+            </section>
+
+            <!-- Nutrition Facts Table (Per 100g for Product OR Total Meal for Cooked Food) -->
+            <section class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
+                <h3 id="res-nutrition-heading" class="text-base sm:text-lg font-extrabold text-slate-900">
+                    جدول ارزش غذایی واقعی (در ۱۰۰ گرم)
+                </h3>
+                <div id="res-nutrition-list" class="space-y-3"></div>
+            </section>
+        </main>
+    </div>
+
+    <canvas id="frame-capture-canvas" class="hidden"></canvas>
+
+    <script>
+        // =========================================================================
+        // 1. Multilingual Dictionary (Persian, French, English, Arabic)
+        // =========================================================================
+        const LANG_DATA = {
+            fa: {
+                dir: "rtl",
+                modeProduct: "فروشگاه و بارکد",
+                modeMeal: "اسکن غذا و پروتئین",
+                scannerSubtitleProduct: "بارکد، تاریخ انقضا، روی بسته یا جدول ترکیبات را اسکن کنید",
+                scannerSubtitleMeal: "از بشقاب غذای پخته‌شده عکس بگیرید تا پروتئین، کالری و ماندگاری حساب شود",
+                cameraLiveSubtitleProduct: "دوربین روشن است — بارکد یا تاریخ انقضا را نشان دهید و دکمه اسکن را بزنید",
+                cameraLiveSubtitleMeal: "دوربین روشن است — بشقاب غذا را در کادر بگذارید و دکمه عکس را بزنید",
+                barcodeBtn: "اسکن بارکد",
+                newScan: "اسکن جدید",
+                loadingBarcode: "در حال دریافت اطلاعات واقعی محصول از دیتابیس جهانی...",
+                loadingProductImage: "در حال خواندن تاریخ انقضا، شناسایی محصول و تکمیل جدول تغذیه...",
+                loadingMealImage: "در حال تشخیص مواد غذا، محاسبه پروتئین و زمان ماندگاری...",
+                profileTitle: "فیلتر حساسیت و رژیم شخصی شما:",
+                filters: {
+                    halal: "☪ حلال (Halal)",
+                    gluten: "🌾 بدون گلوتن",
+                    lactose: "🥛 بدون لاکتوز",
+                    lowSugar: "🍬 کم‌قند",
+                    nuts: "🥜 بدون مغزها"
+                },
+                mealProteinKicker: "مجموع پروتئین این وعده غذایی",
+                halalKicker: "وضعیت شرعی (حلال / حرام)",
+                halalTitles: {
+                    halal: "حلال (مواد مجاز)",
+                    haram: "حرام (دارای ترکیبات غیرمجاز)",
+                    mashbooh: "مشکوک (نیازمند بررسی دقیق)"
+                },
+                expiryKickerProduct: "تاریخ انقضا و سلامت مصرف",
+                expiryKickerMeal: "تازگی و زمان نگهداری غذا",
+                expiryTitles: {
+                    fresh: "معتبر و قابل مصرف",
+                    expiring_soon: "نزدیک به انقضا (زودتر مصرف شود)",
+                    expired: "منقضی‌شده (مصرف نشود!)",
+                    not_visible: "تاریخ روی این سمت بسته دیده نشد",
+                    meal_fresh: "غذای تازه پخته‌شده",
+                    meal_eat_soon: "بهتر است همین امروز مصرف شود"
+                },
+                expirySlot1Product: "تاریخ انقضا (EXP / DLC / DDM)",
+                expirySlot2Product: "تاریخ تولید / نوع تاریخ",
+                expirySlot1Meal: "نگهداری در یخچال (≤4°C)",
+                expirySlot2Meal: "نگهداری در فریزر",
+                expiryNotVisibleAdvice: "برای بررسی دقیق تاریخ انقضا، از قسمت چاپ‌شده (لبه بالا، پایین یا پشت بسته) یک عکس نزدیک بگیرید.",
+                expiryDaysLeft: (d) => `${d} روز مانده`,
+                expiryExpiredAgo: (d) => `${Math.abs(d)} روز گذشته`,
+                expiryToday: "امروز آخرین روز است",
+                expiryTypeLabels: {
+                    use_by: "مصرف تا تاریخ (DLC - حساس)",
+                    best_before: "بهترین زمان مصرف (DDM)",
+                    unknown: "تاریخ چاپ‌شده روی بسته"
+                },
+                healthKicker: "امتیاز سلامت و مصرف روزانه",
+                allergenHeading: "آلرژن‌های شناسایی‌شده:",
+                noAllergens: "آلرژن شناخته‌شده‌ای ثبت نشده است",
+                ingredientsHeadingProduct: "مواد تشکیل‌دهنده واقعی و کدهای افزودنی",
+                ingredientsHeadingMeal: "مواد غذایی شناسایی‌شده در بشقاب (وزن و پروتئین)",
+                nutritionHeadingProduct: "جدول ارزش غذایی واقعی (در ۱۰۰ گرم)",
+                nutritionHeadingMeal: "ارزش غذایی کل این وعده پخته‌شده",
+                personalAlertTitle: "⚠️ هشدار بر اساس فیلتر شخصی شما:",
+                nutriLabels: {
+                    energy: "انرژی (Energy)",
+                    fat: "چربی کل (Fat)",
+                    saturatedFat: "چربی اشباع (Saturated Fat)",
+                    carbs: "کربوهیدرات (Carbs)",
+                    sugars: "قند (Sugars)",
+                    protein: "پروتئین (Protein)",
+                    salt: "نمک (Salt)"
+                },
+                healthVerdicts: {
+                    good: "مناسب مصرف روزانه (کیفیت تغذیه‌ای خوب)",
+                    moderate: "مصرف متعادل و کنترل‌شده توصیه می‌شود",
+                    limit: "مصرف محدود (قند، نمک یا چربی بالا)"
+                },
+                cameraUnavailableToast: "دوربین مستقیم باز نشد؛ از دکمه عکس/آپلود پایین استفاده کنید.",
+                notFoundBarcodeToast: "این بارکد پیدا نشد؛ از بسته محصول عکس بگیرید تا هوشمند بررسی شود."
+            },
+            fr: {
+                dir: "ltr",
+                modeProduct: "Produit & Code-barres",
+                modeMeal: "Plat cuisiné & Protéines",
+                scannerSubtitleProduct: "Scannez le code-barres, la date DLC/DDM ou les ingrédients",
+                scannerSubtitleMeal: "Prenez en photo votre plat cuisiné pour calculer protéines et conservation",
+                cameraLiveSubtitleProduct: "Caméra active — Visez le code-barres ou la date de péremption",
+                cameraLiveSubtitleMeal: "Caméra active — Cadrez votre plat et appuyez sur le bouton",
+                barcodeBtn: "Scanner",
+                newScan: "Nouveau scan",
+                loadingBarcode: "Récupération des données réelles (Open Food Facts)...",
+                loadingProductImage: "Lecture de la date DLC/DDM, identification et nutrition...",
+                loadingMealImage: "Analyse des ingrédients du plat, protéines et durée de conservation...",
+                profileTitle: "Vos filtres alimentaires et allergies :",
+                filters: {
+                    halal: "☪ Halal",
+                    gluten: "🌾 Sans gluten",
+                    lactose: "🥛 Sans lactose",
+                    lowSugar: "🍬 Pauvre en sucre",
+                    nuts: "🥜 Sans fruits à coque"
+                },
+                mealProteinKicker: "Protéines totales estimées du repas",
+                halalKicker: "Statut alimentaire (Halal / Haram)",
+                halalTitles: {
+                    halal: "Halal (Ingrédients autorisés)",
+                    haram: "Haram (Ingrédients interdits détectés)",
+                    mashbooh: "Douteux / Mashbooh (À vérifier)"
+                },
+                expiryKickerProduct: "Date de péremption & Fraîcheur",
+                expiryKickerMeal: "Fraîcheur & Durée de conservation",
+                expiryTitles: {
+                    fresh: "Date valide — Consommable",
+                    expiring_soon: "Expire bientôt — À consommer rapidement",
+                    expired: "Date dépassée — Ne pas consommer !",
+                    not_visible: "Date non visible sur cette face",
+                    meal_fresh: "Plat fraîchement préparé",
+                    meal_eat_soon: "À consommer idéalement aujourd'hui"
+                },
+                expirySlot1Product: "Date limite (DLC / DDM / EXP)",
+                expirySlot2Product: "Date de fabrication / Type",
+                expirySlot1Meal: "Conservation au réfrigérateur (≤4°C)",
+                expirySlot2Meal: "Conservation au congélateur",
+                expiryNotVisibleAdvice: "Pour vérifier la date limite, prenez en photo le bord imprimé, le bouchon ou le dos du paquet.",
+                expiryDaysLeft: (d) => `${d} j restants`,
+                expiryExpiredAgo: (d) => `Expiré depuis ${Math.abs(d)} j`,
+                expiryToday: "Expire aujourd'hui",
+                expiryTypeLabels: {
+                    use_by: "DLC (À consommer jusqu'au)",
+                    best_before: "DDM (De préférence avant le)",
+                    unknown: "Date imprimée"
+                },
+                healthKicker: "Score santé & usage quotidien",
+                allergenHeading: "Allergènes détectés :",
+                noAllergens: "Aucun allergène majeur déclaré",
+                ingredientsHeadingProduct: "Ingrédients réels & codes additifs",
+                ingredientsHeadingMeal: "Aliments détectés dans l'assiette (poids & protéines)",
+                nutritionHeadingProduct: "Valeurs nutritionnelles réelles (pour 100g)",
+                nutritionHeadingMeal: "Valeurs nutritionnelles totales du repas",
+                personalAlertTitle: "⚠️ Alerte selon votre profil personnel :",
+                nutriLabels: {
+                    energy: "Énergie",
+                    fat: "Matières grasses",
+                    saturatedFat: "Acides gras saturés",
+                    carbs: "Glucides",
+                    sugars: "Sucres",
+                    protein: "Protéines",
+                    salt: "Sel"
+                },
+                healthVerdicts: {
+                    good: "Bon choix pour un usage quotidien",
+                    moderate: "Consommation modérée recommandée",
+                    limit: "À limiter (teneur élevée en sel, sucre ou gras)"
+                },
+                cameraUnavailableToast: "Caméra directe indisponible — importez ou prenez une photo ci-dessous.",
+                notFoundBarcodeToast: "Code-barres introuvable — prenez le paquet en photo."
+            },
+            en: {
+                dir: "ltr",
+                modeProduct: "Store & Barcode",
+                modeMeal: "Cooked Meal & Protein",
+                scannerSubtitleProduct: "Scan barcode, expiration date, front package, or ingredients",
+                scannerSubtitleMeal: "Snap your cooked dish to detect ingredients, protein & shelf life",
+                cameraLiveSubtitleProduct: "Camera live — Aim at barcode or expiration date stamp",
+                cameraLiveSubtitleMeal: "Camera live — Frame your cooked meal and tap shutter",
+                barcodeBtn: "Lookup",
+                newScan: "New Scan",
+                loadingBarcode: "Fetching authentic product data from Open Food Facts...",
+                loadingProductImage: "Reading expiry date, identifying product & filling nutrition...",
+                loadingMealImage: "Detecting cooked ingredients, protein & safe storage window...",
+                profileTitle: "Your Personal Dietary & Allergy Filters:",
+                filters: {
+                    halal: "☪ Halal",
+                    gluten: "🌾 Gluten-Free",
+                    lactose: "🥛 Lactose-Free",
+                    lowSugar: "🍬 Low Sugar",
+                    nuts: "🥜 Nut-Free"
+                },
+                mealProteinKicker: "Total Estimated Meal Protein",
+                halalKicker: "Islamic Dietary Status (Halal / Haram)",
+                halalTitles: {
+                    halal: "Halal (Permissible Ingredients)",
+                    haram: "Haram (Prohibited Ingredients Found)",
+                    mashbooh: "Doubtful / Mashbooh (Needs Verification)"
+                },
+                expiryKickerProduct: "Expiration Date & Freshness",
+                expiryKickerMeal: "Freshness & Safe Storage Window",
+                expiryTitles: {
+                    fresh: "Valid Date — Safe to Consume",
+                    expiring_soon: "Expiring Soon — Consume Promptly",
+                    expired: "Expired — Do Not Consume!",
+                    not_visible: "Date Stamp Not Visible on This Side",
+                    meal_fresh: "Freshly Prepared Dish",
+                    meal_eat_soon: "Best Eaten Today"
+                },
+                expirySlot1Product: "Expiration / Best Before (EXP)",
+                expirySlot2Product: "Production Date / Date Type",
+                expirySlot1Meal: "Fridge Storage (≤4°C)",
+                expirySlot2Meal: "Freezer Storage",
+                expiryNotVisibleAdvice: "To check the exact expiration date, snap a close-up photo of the stamped edge, cap, or back of the package.",
+                expiryDaysLeft: (d) => `${d} days left`,
+                expiryExpiredAgo: (d) => `Expired ${Math.abs(d)}d ago`,
+                expiryToday: "Expires today",
+                expiryTypeLabels: {
+                    use_by: "Use By (Strict Safety Date)",
+                    best_before: "Best Before (Quality Date)",
+                    unknown: "Printed Date Stamp"
+                },
+                healthKicker: "Daily Health Score",
+                allergenHeading: "Detected Allergens:",
+                noAllergens: "No major allergens declared",
+                ingredientsHeadingProduct: "Real Ingredients & E-Code Breakdown",
+                ingredientsHeadingMeal: "Detected Dish Ingredients (Weight & Protein)",
+                nutritionHeadingProduct: "Real Nutrition Facts (per 100g)",
+                nutritionHeadingMeal: "Total Meal Nutrition Breakdown",
+                personalAlertTitle: "⚠️ Personal Dietary / Allergy Alert:",
+                nutriLabels: {
+                    energy: "Energy",
+                    fat: "Total Fat",
+                    saturatedFat: "Saturated Fat",
+                    carbs: "Carbohydrates",
+                    sugars: "Sugars",
+                    protein: "Protein",
+                    salt: "Salt"
+                },
+                healthVerdicts: {
+                    good: "Good for daily consumption",
+                    moderate: "Moderate consumption recommended",
+                    limit: "Limit intake (high sugar, salt, or saturated fat)"
+                },
+                cameraUnavailableToast: "Live camera unavailable — upload or snap a photo below.",
+                notFoundBarcodeToast: "Barcode not found — snap a photo of the package instead."
+            },
+            ar: {
+                dir: "rtl",
+                modeProduct: "المتجر والباركود",
+                modeMeal: "فحص الوجبة والبروتين",
+                scannerSubtitleProduct: "امسح الباركود أو تاريخ الانتهاء أو واجهة العبوة",
+                scannerSubtitleMeal: "التقط صورة لوجبتك المطبوخة لحساب البروتين ومدة الصلاحية",
+                cameraLiveSubtitleProduct: "الكاميرا نشطة — وجّه نحو الباركود أو تاريخ الانتهاء",
+                cameraLiveSubtitleMeal: "الكاميرا نشطة — ضع الطبق في الإطار واضغط للتصوير",
+                barcodeBtn: "فحص الرمز",
+                newScan: "مسح جديد",
+                loadingBarcode: "جارٍ جلب بيانات المنتج الحقيقية من قاعدة البيانات العالمية...",
+                loadingProductImage: "جارٍ قراءة تاريخ الانتهاء والتعرف على المنتج...",
+                loadingMealImage: "جارٍ تحليل مكونات الوجبة وحساب البروتين ومدة الحفظ...",
+                profileTitle: "فلاتر الحساسية والنظام الغذائي الشخصي:",
+                filters: {
+                    halal: "☪ حلال (Halal)",
+                    gluten: "🌾 خالٍ من الغلوتين",
+                    lactose: "🥛 خالٍ من اللاكتوز",
+                    lowSugar: "🍬 قليل السكر",
+                    nuts: "🥜 خالٍ من المكسرات"
+                },
+                mealProteinKicker: "إجمالي البروتين في هذه الوجبة",
+                halalKicker: "الحالة الشرعية (حلال / حرام)",
+                halalTitles: {
+                    halal: "حلال (مكونات مباحة)",
+                    haram: "حرام (توجد مكونات محرمة)",
+                    mashbooh: "مشبوه (يحتاج إلى تحقق)"
+                },
+                expiryKickerProduct: "تاريخ الانتهاء والصلاحية",
+                expiryKickerMeal: "نضارة الوجبة ومدة الحفظ",
+                expiryTitles: {
+                    fresh: "تاريخ ساري وصالح للاستهلاك",
+                    expiring_soon: "يقترب من الانتهاء — يُفضل تناوله قريباً",
+                    expired: "منتهي الصلاحية — لا تتناوله!",
+                    not_visible: "التاريخ غير ظاهر في هذه الجهة",
+                    meal_fresh: "وجبة مطبوخة طازجة",
+                    meal_eat_soon: "يُفضل تناولها اليوم"
+                },
+                expirySlot1Product: "تاريخ الانتهاء (EXP / DLC)",
+                expirySlot2Product: "تاريخ الإنتاج / نوع التاريخ",
+                expirySlot1Meal: "الحفظ في الثلاجة (≤4°C)",
+                expirySlot2Meal: "الحفظ في المجمد (الفريزر)",
+                expiryNotVisibleAdvice: "للتحقق من تاريخ الانتهاء، التقط صورة قريبة لحافة العبوة أو الغطاء أو الجهة الخلفية.",
+                expiryDaysLeft: (d) => `متبقي ${d} يوم`,
+                expiryExpiredAgo: (d) => `منتهي منذ ${Math.abs(d)} يوم`,
+                expiryToday: "ينتهي اليوم",
+                expiryTypeLabels: {
+                    use_by: "يُستهلك قبل (تاريخ أمان صارم)",
+                    best_before: "يُفضل استهلاكه قبل (جودة)",
+                    unknown: "التاريخ المطبوع على العبوة"
+                },
+                healthKicker: "تقييم الصحة والاستهلاك اليومي",
+                allergenHeading: "مسببات الحساسية المكتشفة:",
+                noAllergens: "لم يتم تسجيل مسببات حساسية شائعة",
+                ingredientsHeadingProduct: "المكونات الحقيقية ورموز الإضافات",
+                ingredientsHeadingMeal: "المكونات المكتشفة في الطبق (الوزن والبروتين)",
+                nutritionHeadingProduct: "القيم الغذائية الحقيقية (لكل 100 غرام)",
+                nutritionHeadingMeal: "القيم الغذائية الإجمالية للوجبة",
+                personalAlertTitle: "⚠️ تنبيه بناءً على فلترك الشخصي:",
+                nutriLabels: {
+                    energy: "الطاقة (Energy)",
+                    fat: "الدهون الكلية (Fat)",
+                    saturatedFat: "الدهون المشبعة (Saturated Fat)",
+                    carbs: "الكربوهيدرات (Carbs)",
+                    sugars: "السكر (Sugars)",
+                    protein: "البروتين (Protein)",
+                    salt: "الملح (Salt)"
+                },
+                healthVerdicts: {
+                    good: "مناسب للاستهلاك اليومي",
+                    moderate: "يُنصح بالاستهلاك المعتدل",
+                    limit: "يُفضل التقليل (سكر أو ملح أو دهون مرتفعة)"
+                },
+                cameraUnavailableToast: "الكاميرا المباشرة غير متاحة — استخدم زر الكاميرا أو الرفع أدناه.",
+                notFoundBarcodeToast: "البارکود غير موجود — التقط صورة للعبوة للتحليل الذكي."
+            }
+        };
+
+        // =========================================================================
+        // 2. Date Parsing & Remaining Days Helper
+        // =========================================================================
+        function computeRemainingDaysFromDateStr(dateText, isoHint = "") {
+            const candidate = (isoHint || dateText || "").trim();
+            if (!candidate) return null;
+
+            let parsedDate = null;
+
+            // ISO YYYY-MM-DD or YYYY/MM/DD
+            const isoMatch = candidate.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+            if (isoMatch) {
+                parsedDate = new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+            } else {
+                // European DD/MM/YYYY or DD.MM.YYYY or DD-MM-YY
+                const dmyMatch = candidate.match(/(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/);
+                if (dmyMatch) {
+                    let year = Number(dmyMatch[3]);
+                    if (year < 100) year += 2000;
+                    parsedDate = new Date(year, Number(dmyMatch[2]) - 1, Number(dmyMatch[1]));
+                } else {
+                    // Month/Year MM/YYYY (end of month)
+                    const myMatch = candidate.match(/^(\d{1,2})[-/.](\d{4})$/);
+                    if (myMatch) {
+                        parsedDate = new Date(Number(myMatch[2]), Number(myMatch[1]), 0);
+                    }
+                }
+            }
+
+            if (!parsedDate || isNaN(parsedDate.getTime())) return null;
+
+            const now = new Date();
+            const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const targetMidnight = new Date(parsedDate.getFullYear(), parsedDate.getMonth(), parsedDate.getDate());
+            return Math.round((targetMidnight - todayMidnight) / (1000 * 60 * 60 * 24));
+        }
+
+        function normalizeProductExpiry(rawExpiryObj, lang) {
+            const t = LANG_DATA[lang];
+            if (!rawExpiryObj || !rawExpiryObj.expiry_found) {
+                return {
+                    status: "not_visible",
+                    title: t.expiryTitles.not_visible,
+                    daysRemaining: null,
+                    slot1: "—",
+                    slot2: "—",
+                    advice: (rawExpiryObj && rawExpiryObj.expiry_advice) || t.expiryNotVisibleAdvice
+                };
+            }
+
+            const calcDays = computeRemainingDaysFromDateStr(
+                rawExpiryObj.expiry_date_text,
+                rawExpiryObj.expiry_iso_date
+            );
+            const days = calcDays !== null ? calcDays : (typeof rawExpiryObj.days_remaining === "number" ? rawExpiryObj.days_remaining : null);
+
+            let status = rawExpiryObj.expiry_status || "fresh";
+            if (days !== null) {
+                if (days < 0) status = "expired";
+                else if (days <= 7) status = "expiring_soon";
+                else status = "fresh";
+            }
+
+            const typeKey = ["use_by", "best_before"].includes(rawExpiryObj.expiry_type)
+                ? rawExpiryObj.expiry_type
+                : "unknown";
+            const prodStr = rawExpiryObj.production_date_text ? `MFG: ${rawExpiryObj.production_date_text} • ` : "";
+
+            return {
+                status,
+                title: t.expiryTitles[status] || t.expiryTitles.fresh,
+                daysRemaining: days,
+                slot1: rawExpiryObj.expiry_date_text || "—",
+                slot2: `${prodStr}${t.expiryTypeLabels[typeKey]}`,
+                advice: rawExpiryObj.expiry_advice || t.expiryNotVisibleAdvice
+            };
+        }
+
+        // =========================================================================
+        // 3. Islamic Dietary & E-Code Engine
+        // =========================================================================
+        // 2. Islamic Dietary & E-Code Engine
+        // =========================================================================
+        const HARAM_KEYWORDS = [
+            "pork", "porc", "bacon", "ham", "jambon", "lard", "saindoux", "gelatin", "gélatine",
+            "e441", "carmine", "carmin", "cochineal", "cochenille", "e120", "alcohol", "alcool",
+            "ethanol", "éthanol", "wine", "vin", "beer", "bière", "rum", "rhum", "liqueur",
+            "shellac", "e904", "l-cysteine", "e920"
+        ];
+
+        const MASHBOOH_KEYWORDS = [
+            "e471", "e472", "e476", "e481", "e482", "mono- and diglycerides", "mono- et diglycérides",
+            "whey", "lactosérum", "rennet", "présure", "emulsifier", "émulsifiant", "glycerin",
+            "glycérine", "e422", "stearate", "e570", "natural flavor", "arôme naturel", "arômes",
+            "animal fat", "graisse animale", "enzymes"
+        ];
+
+        const E_CODE_DICTIONARY = {
+            "e120": { status: "haram", desc: { fa: "رنگ قرمز کارمین (استخراج‌شده از حشره)", fr: "Colorant rouge carmin issu d'insectes", en: "Red carmine dye derived from insects", ar: "ملون كارمين مستخرج من الحشرات" } },
+            "e441": { status: "haram", desc: { fa: "ژلاتین حیوانی (اغلب خوکی)", fr: "Gélatine animale (souvent porcine)", en: "Animal gelatin (frequently pork-derived)", ar: "جيلاتين حيواني (غالباً من الخنزير)" } },
+            "e471": { status: "mashbooh", desc: { fa: "امولسیفایر مونو و دی‌گلیسیرید (منشأ گیاهی یا حیوانی)", fr: "Émulsifiant pouvant être végétal ou animal", en: "Emulsifier from plant or animal fats", ar: "مستحلب قد يكون نباتياً أو حيوانياً" } },
+            "e472": { status: "mashbooh", desc: { fa: "استرهای امولسیفایر (نیازمند بررسی منشأ)", fr: "Esters émulsifiants (origine à vérifier)", en: "Emulsifier esters (source verification needed)", ar: "إسترات مستحلبة (تحتاج تحقق من المصدر)" } },
+            "e422": { status: "mashbooh", desc: { fa: "گلیسیرین (ممکن است گیاهی یا حیوانی باشد)", fr: "Glycérol (origine végétale ou animale)", en: "Glycerol (plant or animal origin)", ar: "غليسرين (نباتي أو حيواني)" } },
+            "e322": { status: "halal", desc: { fa: "لسیتین (معمولاً سویا یا آفتابگردان - گیاهی)", fr: "Lécithine (généralement soja ou tournesol)", en: "Lecithin (typically soy or sunflower)", ar: "ليسيثين (غالباً من الصويا أو دوار الشمس)" } },
+            "e330": { status: "halal", desc: { fa: "اسید سیتریک (نگهدارنده و طعم‌دهنده گیاهی)", fr: "Acide citrique (acidifiant végétal)", en: "Citric acid (plant-derived acidifier)", ar: "حمض الستريك (مادة حافظة نباتية)" } },
+            "e500": { status: "halal", desc: { fa: "کربنات سدیم / جوش شیرین (معدنی و مجاز)", fr: "Carbonates de sodium (minéral autorisé)", en: "Sodium carbonates / baking soda", ar: "كربونات الصوديوم (معدني مباح)" } },
+            "e621": { status: "halal", desc: { fa: "مونوسدیم گلوتامات (طعم‌دهنده - مصرف متعادل)", fr: "Glutamate monosodique (exhausteur de goût)", en: "Monosodium glutamate flavor enhancer", ar: "غلوتامات أحادية الصوديوم (معزز نكهة)" } }
+        };
+
+        function evaluateHalalStatus(rawIngredients, labelsTags = [], lang = "fa") {
+            const text = (rawIngredients || "").toLowerCase();
+            const labels = (labelsTags || []).join(" ").toLowerCase();
+
+            const hasHalalCert = labels.includes("halal");
+            const foundHaram = HARAM_KEYWORDS.filter((kw) => new RegExp(`\\b${kw.replace("-", "\\-")}\\b`, "i").test(text));
+            const foundMashbooh = MASHBOOH_KEYWORDS.filter((kw) => new RegExp(`\\b${kw.replace("-", "\\-")}\\b`, "i").test(text));
+
+            if (foundHaram.length > 0) {
+                const listStr = [...new Set(foundHaram)].join(", ");
+                const explanations = {
+                    fa: `در ترکیبات این محصول موارد غیرمجاز شناسایی شد: (${listStr}). به همین دلیل این محصول حرام تشخیص داده می‌شود.`,
+                    fr: `Des ingrédients non autorisés ont été détectés : (${listStr}). Ce produit est classé Haram.`,
+                    en: `Prohibited ingredients were detected in the label: (${listStr}). Therefore, this product is classified as Haram.`,
+                    ar: `تم اكتشاف مكونات محرمة في الملصق: (${listStr}). لذلك يُصنف المنتج كحرام.`
+                };
+                return { status: "haram", explanation: explanations[lang] };
+            }
+
+            if (hasHalalCert) {
+                const explanations = {
+                    fa: "این محصول دارای برچسب/گواهی حلال ثبت‌شده است و هیچ ماده حرامی در ترکیبات آن مشاهده نشد.",
+                    fr: "Ce produit possède une certification Halal enregistrée et aucun ingrédient interdit n'a été détecté.",
+                    en: "This product carries a registered Halal certification and contains no prohibited ingredients.",
+                    ar: "هذا المنتج حاصل على شهادة حلال مسجلة ولا يحتوي على أي مكونات محرمة."
+                };
+                return { status: "halal", explanation: explanations[lang] };
+            }
+
+            if (foundMashbooh.length > 0) {
+                const listStr = [...new Set(foundMashbooh)].join(", ");
+                const explanations = {
+                    fa: `ماده حرام قطعی دیده نشد، اما ترکیبات مشکوک (${listStr}) وجود دارد که بدون گواهی حلال ممکن است منشأ حیوانی داشته باشند.`,
+                    fr: `Aucun ingrédient Haram direct, mais présence d'additifs douteux (${listStr}) dont l'origine végétale n'est pas confirmée.`,
+                    en: `No direct Haram ingredient found, but doubtful items (${listStr}) are present whose plant vs. animal origin is unverified.`,
+                    ar: `لا توجد مكونات حرام صريحة، ولكن توجد إضافات مشبوهة (${listStr}) قد يكون مصدرها حيوانياً.`
+                };
+                return { status: "mashbooh", explanation: explanations[lang] };
+            }
+
+            const explanations = {
+                fa: "بر اساس لیست ترکیبات، تمام مواد این مورد گیاهی/معدنی یا مجاز هستند و هیچ اثری از گوشت خوک، ژلاتین یا الکل وجود ندارد.",
+                fr: "D'après la liste des ingrédients, les composants sont d'origine végétale/minérale sans porc, gélatine ni alcool.",
+                en: "Based on the listed ingredients, components are plant/mineral-based or permissible with no pork, gelatin, or alcohol.",
+                ar: "بناءً على قائمة المكونات، العناصر نباتية/معدنية أو مباحة وخالية من لحم الخنزير والجيلاتين والكحول."
+            };
+            return { status: "halal", explanation: explanations[lang] };
+        }
+
+        // =========================================================================
+        // 3. Application State
+        // =========================================================================
+        const state = {
+            lang: "fa",
+            scanMode: "product", // 'product' | 'meal'
+            activeFilters: new Set(["halal"]),
+            currentReport: null,
+            mediaStream: null,
+            scanInterval: null,
+            zxingReader: null,
+            isBusy: false
+        };
+
+        function showToast(message) {
+            const box = document.getElementById("toast-box");
+            document.getElementById("toast-text").textContent = message;
+            box.classList.remove("hidden");
+            clearTimeout(box._timer);
+            box._timer = setTimeout(() => box.classList.add("hidden"), 4000);
+        }
+
+        function setLoading(active, customText = "") {
+            state.isBusy = active;
+            const overlay = document.getElementById("loading-overlay");
+            if (active) {
+                document.getElementById("loading-status-text").textContent = customText;
+                overlay.classList.remove("hidden");
+            } else {
+                overlay.classList.add("hidden");
+            }
+        }
+
+        // =========================================================================
+        // 4. Resize Image Helper (1280px max width for sharp OCR without bloat)
+        // =========================================================================
+        function resizeDataUrl(dataUrl, maxDim = 1280) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) {
+                            h = Math.round((h * maxDim) / w);
+                            w = maxDim;
+                        } else {
+                            w = Math.round((w * maxDim) / h);
+                            h = maxDim;
+                        }
+                    }
+                    const canvas = document.createElement("canvas");
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+                    resolve(canvas.toDataURL("image/jpeg", 0.88));
+                };
+                img.onerror = () => resolve(dataUrl);
+                img.src = dataUrl;
+            });
+        }
+
+        // =========================================================================
+        // 5. Camera Stream & Live Barcode Detection
+        // =========================================================================
+        function stopCamera() {
+            if (state.scanInterval) {
+                clearInterval(state.scanInterval);
+                state.scanInterval = null;
+            }
+            if (state.zxingReader) {
+                try {
+                    state.zxingReader.reset();
+                } catch (_) { }
+            }
+            if (state.mediaStream) {
+                state.mediaStream.getTracks().forEach((t) => t.stop());
+                state.mediaStream = null;
+            }
+            const video = document.getElementById("camera-video");
+            video.srcObject = null;
+            video.classList.add("hidden");
+            document.getElementById("idle-reticle").classList.remove("hidden");
+        }
+
+        async function handleCameraShutterClick() {
+            const video = document.getElementById("camera-video");
+
+            // If camera stream is active, capture current frame and analyze based on active mode
+            if (state.mediaStream && video.readyState >= 2) {
+                const canvas = document.getElementById("frame-capture-canvas");
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+                const rawUrl = canvas.toDataURL("image/jpeg", 0.9);
+                const optimizedUrl = await resizeDataUrl(rawUrl, 1280);
+
+                stopCamera();
+                const backdrop = document.getElementById("captured-backdrop");
+                backdrop.src = optimizedUrl;
+                backdrop.classList.remove("hidden");
+
+                if (state.scanMode === "meal") {
+                    await analyzeCookedMealPhoto(optimizedUrl);
+                } else {
+                    await analyzeProductPhotoSmart(optimizedUrl);
+                }
+                return;
+            }
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast(LANG_DATA[state.lang].cameraUnavailableToast);
+                document.getElementById("native-camera-input").click();
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                    audio: false
+                });
+                state.mediaStream = stream;
+                video.srcObject = stream;
+                await video.play();
+
+                video.classList.remove("hidden");
+                document.getElementById("captured-backdrop").classList.add("hidden");
+                document.getElementById("idle-reticle").classList.add("hidden");
+                updateModeAndLangUI();
+
+                if (state.scanMode === "product") {
+                    startContinuousBarcodeScanner(video);
+                }
+            } catch (err) {
+                showToast(LANG_DATA[state.lang].cameraUnavailableToast);
+                document.getElementById("native-camera-input").click();
+            }
+        }
+
+        function startContinuousBarcodeScanner(videoEl) {
+            if ("BarcodeDetector" in window) {
+                let detector;
+                try {
+                    detector = new window.BarcodeDetector({
+                        formats: ["ean_13", "ean_8", "upc_a", "upc_e", "qr_code", "code_128"]
+                    });
+                } catch (_) {
+                    detector = null;
+                }
+
+                if (detector) {
+                    state.scanInterval = setInterval(async () => {
+                        if (state.isBusy || !state.mediaStream || videoEl.readyState < 2 || state.scanMode !== "product") return;
+                        try {
+                            const codes = await detector.detect(videoEl);
+                            if (codes && codes.length > 0 && codes[0].rawValue) {
+                                const raw = codes[0].rawValue.trim();
+                                stopCamera();
+                                document.getElementById("barcode-input").value = raw;
+                                await lookupRealBarcode(raw);
+                            }
+                        } catch (_) { }
+                    }, 320);
+                    return;
+                }
+            }
+
+            if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+                try {
+                    state.zxingReader = new window.ZXing.BrowserMultiFormatReader();
+                    state.zxingReader.decodeFromVideoElement(videoEl, async (result) => {
+                        if (result && result.getText && !state.isBusy && state.scanMode === "product") {
+                            const raw = result.getText().trim();
+                            stopCamera();
+                            document.getElementById("barcode-input").value = raw;
+                            await lookupRealBarcode(raw);
+                        }
+                    });
+                } catch (_) { }
+            }
+        }
+
+        // =========================================================================
+        // 6. Open Food Facts Helpers (By Barcode OR By Product Name Search)
+        // =========================================================================
+        function buildProductReportFromOFF(p, barcodeFallback = "") {
+            const cleanedCode = p.code || barcodeFallback || "OFF-DB";
+            const productName =
+                p[`product_name_${state.lang}`] ||
+                p.product_name_fr ||
+                p.product_name_en ||
+                p.product_name ||
+                `Product #${cleanedCode}`;
+
+            const rawIng =
+                p[`ingredients_text_${state.lang}`] ||
+                p.ingredients_text_fr ||
+                p.ingredients_text_en ||
+                p.ingredients_text ||
+                "";
+
+            const allergens = (p.allergens_tags || []).map((tag) =>
+                tag.replace(/^[a-z]{2}:/i, "").replace(/-/g, " ")
+            );
+
+            const offExpiryText = p.expiration_date || "";
+            const offAdviceByLang = {
+                fa: offExpiryText
+                    ? "تاریخ ثبت‌شده از دیتابیس بارکد است؛ حتماً تاریخ چاپ‌شده روی بسته خودتان را هم چک کنید."
+                    : "بارکد تاریخ چاپ‌شده روی بسته شما را ندارد؛ برای خواندن دقیق EXP/DLC از لبه یا پشت بسته عکس بگیرید.",
+                fr: offExpiryText
+                    ? "Date issue de la base code-barres ; vérifiez aussi la date imprimée sur votre paquet."
+                    : "Le code-barres ne contient pas la date de votre lot ; photographiez la date DLC/DDM sur le paquet.",
+                en: offExpiryText
+                    ? "Date comes from barcode database; also verify the stamped date on your physical package."
+                    : "Barcodes do not carry batch dates; snap a photo of the stamped EXP/DLC date on your package.",
+                ar: offExpiryText
+                    ? "التاريخ من قاعدة بيانات الباركود؛ يرجى مطابقته مع التاريخ المطبوع على عبوتك."
+                    : "الباركود لا يتضمن تاريخ الدفعة؛ التقط صورة للتاريخ المطبوع على العبوة للتحقق الدقيق."
+            };
+
+            return {
+                reportType: "product",
+                sourceType: "Open Food Facts",
+                barcode: cleanedCode,
+                name: productName,
+                brand: [p.brands, p.quantity].filter(Boolean).join(" • ") || "Global Product Database",
+                imageUrl: p.image_front_small_url || p.image_url || "",
+                rawIngredients: rawIng,
+                labelsTags: p.labels_tags || [],
+                nutriScore: (p.nutriscore_grade || "?").toUpperCase(),
+                novaGroup: p.nova_group || "?",
+                allergens,
+                nutriments: p.nutriments || {},
+                aiAnalyzedItems: null,
+                rawExpiry: offExpiryText
+                    ? {
+                        expiry_found: true,
+                        expiry_date_text: offExpiryText,
+                        production_date_text: "",
+                        expiry_type: "best_before",
+                        expiry_advice: offAdviceByLang[state.lang]
+                    }
+                    : {
+                        expiry_found: false,
+                        expiry_advice: offAdviceByLang[state.lang]
+                    }
+            };
+        }
+
+        async function fetchOFFByBarcode(barcodeRaw) {
+            const cleaned = String(barcodeRaw || "").replace(/\s+/g, "").trim();
+            if (!cleaned) return null;
+            const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(cleaned)}.json`);
+            const json = await res.json();
+            if (json && json.status === 1 && json.product) {
+                return buildProductReportFromOFF(json.product, cleaned);
+            }
+            return null;
+        }
+
+        async function fetchOFFBySearchTerm(query) {
+            if (!query || !query.trim()) return null;
+            const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query.trim())}&search_simple=1&action=process&json=1&page_size=3`;
+            const res = await fetch(url);
+            const json = await res.json();
+            if (json && Array.isArray(json.products) && json.products.length > 0) {
+                // Prefer product that has nutriments & ingredients populated
+                const best = json.products.find((item) => item.ingredients_text || item.nutriments?.["energy-kcal_100g"]) || json.products[0];
+                return buildProductReportFromOFF(best, best.code || "");
+            }
+            return null;
+        }
+
+        async function lookupRealBarcode(barcodeRaw) {
+            const cleaned = String(barcodeRaw || "").replace(/\s+/g, "").trim();
+            if (!cleaned) return;
+
+            if (/^https?:\/\//i.test(cleaned)) {
+                state.currentReport = {
+                    reportType: "product",
+                    sourceType: "QR CODE",
+                    barcode: cleaned,
+                    name: "QR Link Detected",
+                    brand: cleaned,
+                    imageUrl: "",
+                    rawIngredients: `Scanned QR URL: ${cleaned}`,
+                    labelsTags: [],
+                    nutriScore: "?",
+                    novaGroup: "?",
+                    allergens: [],
+                    nutriments: {},
+                    aiAnalyzedItems: null
+                };
+                openReportScreen();
+                return;
+            }
+
+            setLoading(true, LANG_DATA[state.lang].loadingBarcode);
+            try {
+                const offReport = await fetchOFFByBarcode(cleaned);
+                setLoading(false);
+                if (offReport) {
+                    state.currentReport = offReport;
+                    openReportScreen();
+                } else {
+                    showToast(LANG_DATA[state.lang].notFoundBarcodeToast);
+                }
+            } catch (_) {
+                setLoading(false);
+                showToast(LANG_DATA[state.lang].notFoundBarcodeToast);
+            }
+        }
+
+        // =========================================================================
+        // 7. MODE 1: Smart Product Photo Analyzer (Barcode + Vision + Auto OFF DB)
+        // =========================================================================
+        async function analyzeProductPhotoSmart(dataUrl) {
+            setLoading(true, LANG_DATA[state.lang].loadingProductImage);
+
+            // Step 1: Try browser BarcodeDetector / ZXing on the photo first
+            let detectedCode = null;
+            try {
+                const img = new Image();
+                img.src = dataUrl;
+                await img.decode();
+
+                if ("BarcodeDetector" in window) {
+                    const detector = new window.BarcodeDetector({
+                        formats: ["ean_13", "ean_8", "upc_a", "upc_e", "qr_code", "code_128"]
+                    });
+                    const found = await detector.detect(img);
+                    if (found && found.length > 0 && found[0].rawValue) {
+                        detectedCode = found[0].rawValue.trim();
+                    }
+                } else if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+                    const reader = new window.ZXing.BrowserMultiFormatReader();
+                    const res = await reader.decodeFromImageElement(img);
+                    if (res && res.getText) detectedCode = res.getText().trim();
+                }
+            } catch (_) { }
+
+            if (detectedCode && /^\d{8,14}$/.test(detectedCode)) {
+                document.getElementById("barcode-input").value = detectedCode;
+                const directOff = await fetchOFFByBarcode(detectedCode);
+                if (directOff && (directOff.rawIngredients || directOff.nutriments?.["energy-kcal_100g"] != null)) {
+                    state.currentReport = directOff;
+                    setLoading(false);
+                    openReportScreen();
+                    return;
+                }
+            }
+
+            // Step 2: Ask Gemini Vision to extract product name, brand, barcode, visible ingredients & nutrition
+            const base64Data = dataUrl.split(",")[1];
+            const mimeType = dataUrl.substring(dataUrl.indexOf(":") + 1, dataUrl.indexOf(";")) || "image/jpeg";
+            const targetLangNames = {
+                fa: "Persian (فارسی)",
+                fr: "French (Français)",
+                en: "English",
+                ar: "Arabic (العربية)"
+            };
+            const todayIso = new Date().toISOString().slice(0, 10);
+
+            const prompt = `Analyze this food/product packaging photo carefully (front, back, cap, or stamped edges). Today's date is ${todayIso}.
+1. Identify the exact product name, brand, and any visible barcode digits.
+2. Carefully inspect the entire image for any printed production date (MFG/PROD/FAB) and expiration / best-before dates (EXP, DLC, DDM, Use By, Best Before, À consommer jusqu'au, À consommer de préférence avant le). Calculate days_remaining relative to ${todayIso} if a date is visible.
+3. Transcribe any visible ingredients or nutrition facts. If the photo only shows the front of the package or partial label, still provide your best standard nutritional estimate per 100g for that exact commercial product so no fields are left null.
+Respond ONLY with valid JSON:
+{
+  "productName": "exact product name",
+  "brand": "brand name",
+  "searchQuery": "brand + product name in French or English for database search",
+  "barcode": "digits if visible or empty string",
+  "expiry_found": boolean,
+  "expiry_date_text": "exact printed expiration date string or empty string",
+  "expiry_iso_date": "YYYY-MM-DD if parseable or empty string",
+  "production_date_text": "exact printed production date if visible or empty string",
+  "expiry_type": "use_by" or "best_before" or "unknown",
+  "expiry_status": "fresh" or "expiring_soon" or "expired" or "not_visible",
+  "days_remaining": integer or null,
+  "expiry_advice": "concise plain-language advice in ${targetLangNames[state.lang]} about safety or after-opening storage",
+  "rawIngredientsText": "visible or standard known ingredients list for this product",
+  "halalStatus": "halal" or "haram" or "mashbooh",
+  "halalReason": "clear explanation in ${targetLangNames[state.lang]}",
+  "nutriScoreEstimate": "A, B, C, D, or E",
+  "allergens": ["list of allergens"],
+  "ingredientsBreakdown": [
+    {
+      "name": "ingredient name",
+      "status": "green" or "amber" or "red",
+      "explanation": "short explanation in ${targetLangNames[state.lang]}"
+    }
+  ],
+  "nutritionPer100g": {
+    "energyKcal": number,
+    "fat": number,
+    "saturatedFat": number,
+    "carbs": number,
+    "sugars": number,
+    "protein": number,
+    "salt": number
+  }
+}`;
+
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        contents: [{
+                            role: "user",
+                            parts: [
+                                { text: prompt },
+                                { inlineData: { mimeType, data: base64Data } }
+                            ]
+                        }],
+                        generationConfig: { responseMimeType: "application/json" }
+                    })
+                });
+
+                const result = await response.json();
+                const rawJsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawJsonText) throw new Error("Empty AI response");
+                const parsed = JSON.parse(rawJsonText);
+
+                const aiExpiryData = {
+                    expiry_found: Boolean(parsed.expiry_found),
+                    expiry_date_text: parsed.expiry_date_text || "",
+                    expiry_iso_date: parsed.expiry_iso_date || "",
+                    production_date_text: parsed.production_date_text || "",
+                    expiry_type: parsed.expiry_type || "unknown",
+                    expiry_status: parsed.expiry_status || (parsed.expiry_found ? "fresh" : "not_visible"),
+                    days_remaining: typeof parsed.days_remaining === "number" ? parsed.days_remaining : null,
+                    expiry_advice: parsed.expiry_advice || ""
+                };
+
+                // Step 3: Cross-check Open Food Facts using AI-extracted barcode OR product searchQuery to get real DB values!
+                let offMatch = null;
+                if (parsed.barcode && /^\d{8,14}$/.test(parsed.barcode.trim())) {
+                    offMatch = await fetchOFFByBarcode(parsed.barcode.trim());
+                }
+                if (!offMatch && (parsed.searchQuery || parsed.productName)) {
+                    offMatch = await fetchOFFBySearchTerm(parsed.searchQuery || `${parsed.brand || ""} ${parsed.productName}`);
+                }
+
+                if (offMatch && (offMatch.rawIngredients || offMatch.nutriments?.["energy-kcal_100g"] != null)) {
+                    // Merge uploaded photo if OFF lacks image, preserve AI-detected printed expiry date, and keep full real OFF nutrition & ingredients
+                    if (!offMatch.imageUrl) offMatch.imageUrl = dataUrl;
+                    if (aiExpiryData.expiry_found || aiExpiryData.expiry_advice) {
+                        offMatch.rawExpiry = aiExpiryData;
+                    }
+                    offMatch.sourceType = "AI + Open Food Facts";
+                    state.currentReport = offMatch;
+                    setLoading(false);
+                    openReportScreen();
+                    return;
+                }
+
+                // Step 4: Fallback to Vision AI full structured result (guaranteed populated nutrition & ingredients)
+                const n = parsed.nutritionPer100g || {};
+                state.currentReport = {
+                    reportType: "product",
+                    sourceType: "Vision AI + Product Knowledge",
+                    barcode: parsed.barcode || detectedCode || "PACKAGE-SCAN",
+                    name: parsed.productName || "Scanned Product",
+                    brand: parsed.brand || "Product Scan",
+                    imageUrl: dataUrl,
+                    rawIngredients: parsed.rawIngredientsText || "",
+                    labelsTags: [],
+                    rawExpiry: aiExpiryData,
+                    forcedHalal: {
+                        status: ["halal", "haram", "mashbooh"].includes(parsed.halalStatus) ? parsed.halalStatus : "mashbooh",
+                        explanation: parsed.halalReason || ""
+                    },
+                    nutriScore: (parsed.nutriScoreEstimate || "C").toUpperCase(),
+                    novaGroup: "?",
+                    allergens: Array.isArray(parsed.allergens) ? parsed.allergens : [],
+                    nutriments: {
+                        "energy-kcal_100g": n.energyKcal ?? 0,
+                        fat_100g: n.fat ?? 0,
+                        "saturated-fat_100g": n.saturatedFat ?? 0,
+                        carbohydrates_100g: n.carbs ?? 0,
+                        sugars_100g: n.sugars ?? 0,
+                        proteins_100g: n.protein ?? 0,
+                        salt_100g: n.salt ?? 0
+                    },
+                    aiAnalyzedItems: Array.isArray(parsed.ingredientsBreakdown) ? parsed.ingredientsBreakdown : null
+                };
+
+                setLoading(false);
+                openReportScreen();
+            } catch (err) {
+                setLoading(false);
+                showToast(LANG_DATA[state.lang].notFoundBarcodeToast);
+            }
+        }
+
+        // =========================================================================
+        // 8. MODE 2: Cooked Meal & Cooking Ingredients Protein Analyzer
+        // =========================================================================
+        async function analyzeCookedMealPhoto(dataUrl) {
+            setLoading(true, LANG_DATA[state.lang].loadingMealImage);
+
+            const base64Data = dataUrl.split(",")[1];
+            const mimeType = dataUrl.substring(dataUrl.indexOf(":") + 1, dataUrl.indexOf(";")) || "image/jpeg";
+            const targetLangNames = {
+                fa: "Persian (فارسی)",
+                fr: "French (Français)",
+                en: "English",
+                ar: "Arabic (العربية)"
+            };
+
+            const prompt = `You are an expert culinary nutritionist and food safety analyzer. Examine this photo of a cooked meal, dish, or cooking ingredients.
+Identify every visible food component, estimate its portion weight in grams, and calculate its Protein (g), Calories (kcal), Carbs (g), and Fat (g). Also evaluate Islamic Halal status AND safe fridge/freezer shelf-life windows.
+Respond ONLY with valid JSON:
+{
+  "dishName": "clear name of the dish in ${targetLangNames[state.lang]}",
+  "portionSummary": "estimated total portion weight and meal type in ${targetLangNames[state.lang]}",
+  "totalProteinGrams": number,
+  "totalCaloriesKcal": number,
+  "totalCarbsGrams": number,
+  "totalFatGrams": number,
+  "fridge_shelf_life": "e.g. 2–3 days at ≤4°C translated into ${targetLangNames[state.lang]}",
+  "freezer_shelf_life": "e.g. Up to 2 months translated into ${targetLangNames[state.lang]}",
+  "freshness_status": "fresh" or "eat_soon",
+  "storage_advice": "concise food safety & reheating advice in ${targetLangNames[state.lang]}",
+  "halalStatus": "halal" or "haram" or "mashbooh",
+  "halalReason": "explanation in ${targetLangNames[state.lang]}",
+  "nutritionTip": "practical fitness/protein & cooking tip in ${targetLangNames[state.lang]}",
+  "allergens": ["any detected allergens like dairy, gluten, eggs, nuts"],
+  "detectedFoods": [
+    {
+      "name": "food item name in ${targetLangNames[state.lang]}",
+      "estimatedGrams": number,
+      "proteinGrams": number,
+      "caloriesKcal": number,
+      "status": "green" or "amber" or "red",
+      "detail": "short nutritional breakdown in ${targetLangNames[state.lang]}"
+    }
+  ]
+}`;
+
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        contents: [{
+                            role: "user",
+                            parts: [
+                                { text: prompt },
+                                { inlineData: { mimeType, data: base64Data } }
+                            ]
+                        }],
+                        generationConfig: { responseMimeType: "application/json" }
+                    })
+                });
+
+                const result = await response.json();
+                const rawJsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawJsonText) throw new Error("Empty meal AI response");
+                const parsed = JSON.parse(rawJsonText);
+
+                const foods = Array.isArray(parsed.detectedFoods) ? parsed.detectedFoods : [];
+                const totalProtein = Number(parsed.totalProteinGrams ?? foods.reduce((s, x) => s + Number(x.proteinGrams || 0), 0));
+                const totalKcal = Number(parsed.totalCaloriesKcal ?? foods.reduce((s, x) => s + Number(x.caloriesKcal || 0), 0));
+                const totalCarbs = Number(parsed.totalCarbsGrams ?? 0);
+                const totalFat = Number(parsed.totalFatGrams ?? 0);
+
+                state.currentReport = {
+                    reportType: "meal",
+                    sourceType: "Cooked Meal Vision AI",
+                    barcode: `${Math.round(totalProtein)}g PROTEIN`,
+                    name: parsed.dishName || "Cooked Meal Analysis",
+                    brand: parsed.portionSummary || "Estimated Portion Breakdown",
+                    imageUrl: dataUrl,
+                    rawIngredients: parsed.nutritionTip || "",
+                    mealStorage: {
+                        fridge: parsed.fridge_shelf_life || "2–3 days (≤4°C)",
+                        freezer: parsed.freezer_shelf_life || "1–2 months (-18°C)",
+                        freshnessStatus: parsed.freshness_status === "eat_soon" ? "eat_soon" : "fresh",
+                        advice: parsed.storage_advice || ""
+                    },
+                    forcedHalal: {
+                        status: ["halal", "haram", "mashbooh"].includes(parsed.halalStatus) ? parsed.halalStatus : "halal",
+                        explanation: parsed.halalReason || ""
+                    },
+                    allergens: Array.isArray(parsed.allergens) ? parsed.allergens : [],
+                    mealMacros: {
+                        protein: totalProtein,
+                        kcal: totalKcal,
+                        carbs: totalCarbs,
+                        fat: totalFat
+                    },
+                    aiAnalyzedItems: foods.map((f) => ({
+                        name: `${f.name} (~${f.estimatedGrams || 0}g) — ${Number(f.proteinGrams || 0).toFixed(1)}g Protein`,
+                        status: f.status || "green",
+                        explanation: `${f.caloriesKcal || 0} kcal • ${f.detail || ""}`
+                    }))
+                };
+
+                setLoading(false);
+                openReportScreen();
+            } catch (err) {
+                setLoading(false);
+                showToast(LANG_DATA[state.lang].notFoundBarcodeToast);
+            }
+        }
+
+        // =========================================================================
+        // 9. Render Report Screen (Handles Both Product & Cooked Meal Views)
+        // =========================================================================
+        function computeHealthScore(nutriScore, nutriments) {
+            const map = { A: 92, B: 78, C: 60, D: 42, E: 24 };
+            if (map[nutriScore]) return map[nutriScore];
+
+            let score = 72;
+            const sugars = Number(nutriments.sugars_100g || 0);
+            const salt = Number(nutriments.salt_100g || 0);
+            const satFat = Number(nutriments["saturated-fat_100g"] || 0);
+            if (sugars > 20) score -= 18;
+            else if (sugars > 10) score -= 8;
+            if (salt > 1.5) score -= 16;
+            else if (salt > 0.8) score -= 7;
+            if (satFat > 5) score -= 12;
+            return Math.max(15, Math.min(95, score));
+        }
+
+        function parseIngredientsList(rawText, lang) {
+            if (!rawText || !rawText.trim()) return [];
+            const tokens = rawText
+                .replace(/\(.*?\)/g, (m) => m.replace(/,/g, " /"))
+                .split(/[,;•\n]+/)
+                .map((s) => s.trim())
+                .filter((s) => s.length > 1);
+
+            return tokens.slice(0, 24).map((token) => {
+                const lower = token.toLowerCase();
+                const eMatch = lower.match(/\be\s?(\d{3,4}[a-z]?)\b/);
+                const eKey = eMatch ? `e${eMatch[1]}` : null;
+
+                if (HARAM_KEYWORDS.some((kw) => lower.includes(kw)) || (eKey && E_CODE_DICTIONARY[eKey]?.status === "haram")) {
+                    return {
+                        name: token,
+                        status: "red",
+                        explanation: (eKey && E_CODE_DICTIONARY[eKey]?.desc[lang]) || LANG_DATA[lang].halalTitles.haram
+                    };
+                }
+                if (MASHBOOH_KEYWORDS.some((kw) => lower.includes(kw)) || (eKey && E_CODE_DICTIONARY[eKey]?.status === "mashbooh")) {
+                    return {
+                        name: token,
+                        status: "amber",
+                        explanation: (eKey && E_CODE_DICTIONARY[eKey]?.desc[lang]) || LANG_DATA[lang].halalTitles.mashbooh
+                    };
+                }
+                return {
+                    name: token,
+                    status: "green",
+                    explanation: (eKey && E_CODE_DICTIONARY[eKey]?.desc[lang]) || (lang === "fa" ? "ترکیب استاندارد محصول" : lang === "fr" ? "Ingrédient standard du produit" : lang === "ar" ? "مكون قياسي في المنتج" : "Standard listed ingredient")
+                };
+            });
+        }
+
+        function renderReport() {
+            const r = state.currentReport;
+            if (!r) return;
+            const t = LANG_DATA[state.lang];
+            const isMeal = r.reportType === "meal";
+
+            // Header
+            document.getElementById("res-barcode-tag").textContent = r.barcode;
+            document.getElementById("res-data-source-tag").textContent = r.sourceType;
+            document.getElementById("res-product-name").textContent = r.name;
+            document.getElementById("res-product-brand").textContent = r.brand;
+
+            const prodImg = document.getElementById("res-product-img");
+            if (r.imageUrl) {
+                prodImg.src = r.imageUrl;
+                prodImg.classList.remove("hidden");
+            } else {
+                prodImg.classList.add("hidden");
+            }
+
+            // Toggle Meal Protein Hero Card vs Product Health Score Card
+            const mealHero = document.getElementById("meal-protein-hero");
+            const prodHealthCard = document.getElementById("product-health-card");
+
+            if (isMeal && r.mealMacros) {
+                mealHero.classList.remove("hidden");
+                prodHealthCard.classList.add("hidden");
+                document.getElementById("meal-protein-kicker").textContent = t.mealProteinKicker;
+                document.getElementById("meal-protein-grams").textContent = `${r.mealMacros.protein.toFixed(1)}g`;
+                document.getElementById("meal-portion-note").textContent = r.brand;
+                document.getElementById("macro-protein-val").textContent = `${r.mealMacros.protein.toFixed(1)}g`;
+                document.getElementById("macro-kcal-val").textContent = `${Math.round(r.mealMacros.kcal)} kcal`;
+                document.getElementById("macro-carbs-val").textContent = `${r.mealMacros.carbs.toFixed(1)}g`;
+                document.getElementById("macro-fat-val").textContent = `${r.mealMacros.fat.toFixed(1)}g`;
+            } else {
+                mealHero.classList.add("hidden");
+                prodHealthCard.classList.remove("hidden");
+            }
+
+            // Halal / Haram / Mashbooh Verdict
+            const halalEval = r.forcedHalal || evaluateHalalStatus(r.rawIngredients, r.labelsTags, state.lang);
+            const card = document.getElementById("res-halal-card");
+            const badgeIcon = document.getElementById("res-halal-badge-icon");
+            card.className = "rounded-3xl p-5 sm:p-6 border-2 shadow-xs space-y-3";
+
+            if (halalEval.status === "halal") {
+                card.classList.add("bg-emerald-50", "border-emerald-300", "text-emerald-950");
+                badgeIcon.className = "w-14 h-14 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-2xl font-extrabold shrink-0";
+                badgeIcon.textContent = "✓";
+            } else if (halalEval.status === "haram") {
+                card.classList.add("bg-rose-50", "border-rose-300", "text-rose-950");
+                badgeIcon.className = "w-14 h-14 rounded-2xl bg-rose-600 text-white flex items-center justify-center text-2xl font-extrabold shrink-0";
+                badgeIcon.textContent = "✕";
+            } else {
+                card.classList.add("bg-amber-50", "border-amber-300", "text-amber-950");
+                badgeIcon.className = "w-14 h-14 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-2xl font-extrabold shrink-0";
+                badgeIcon.textContent = "!";
+            }
+
+            document.getElementById("res-halal-title").textContent = t.halalTitles[halalEval.status];
+            document.getElementById("res-halal-explanation").textContent = halalEval.explanation;
+
+            // Expiry Date & Shelf-Life Checker Card
+            const expiryCard = document.getElementById("res-expiry-card");
+            const expiryIcon = document.getElementById("res-expiry-icon");
+            const daysPill = document.getElementById("res-expiry-days-pill");
+            expiryCard.className = "rounded-3xl p-5 sm:p-6 border-2 shadow-xs space-y-3";
+
+            if (isMeal) {
+                const ms = r.mealStorage || {
+                    fridge: "2–3 days (≤4°C)",
+                    freezer: "1–2 months (-18°C)",
+                    freshnessStatus: "fresh",
+                    advice: ""
+                };
+                const isEatSoon = ms.freshnessStatus === "eat_soon";
+                document.getElementById("res-expiry-kicker").textContent = t.expiryKickerMeal;
+                document.getElementById("res-expiry-title").textContent = isEatSoon
+                    ? t.expiryTitles.meal_eat_soon
+                    : t.expiryTitles.meal_fresh;
+                document.getElementById("res-expiry-slot1-label").textContent = t.expirySlot1Meal;
+                document.getElementById("res-expiry-slot1-val").textContent = ms.fridge;
+                document.getElementById("res-expiry-slot2-label").textContent = t.expirySlot2Meal;
+                document.getElementById("res-expiry-slot2-val").textContent = ms.freezer;
+                document.getElementById("res-expiry-advice").textContent = ms.advice;
+
+                daysPill.classList.remove("hidden");
+                daysPill.textContent = ms.fridge;
+                if (isEatSoon) {
+                    expiryCard.classList.add("bg-amber-50", "border-amber-300", "text-amber-950");
+                    expiryIcon.className = "w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-xl font-extrabold shrink-0";
+                    expiryIcon.textContent = "⏳";
+                    daysPill.className = "text-xs font-extrabold px-3 py-1 rounded-full shrink-0 bg-amber-200/80 text-amber-950";
+                } else {
+                    expiryCard.classList.add("bg-emerald-50", "border-emerald-300", "text-emerald-950");
+                    expiryIcon.className = "w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-xl font-extrabold shrink-0";
+                    expiryIcon.textContent = "❄️";
+                    daysPill.className = "text-xs font-extrabold px-3 py-1 rounded-full shrink-0 bg-emerald-200/80 text-emerald-950";
+                }
+            } else {
+                const exp = normalizeProductExpiry(r.rawExpiry, state.lang);
+                document.getElementById("res-expiry-kicker").textContent = t.expiryKickerProduct;
+                document.getElementById("res-expiry-title").textContent = exp.title;
+                document.getElementById("res-expiry-slot1-label").textContent = t.expirySlot1Product;
+                document.getElementById("res-expiry-slot1-val").textContent = exp.slot1;
+                document.getElementById("res-expiry-slot2-label").textContent = t.expirySlot2Product;
+                document.getElementById("res-expiry-slot2-val").textContent = exp.slot2;
+                document.getElementById("res-expiry-advice").textContent = exp.advice;
+
+                if (exp.daysRemaining !== null) {
+                    daysPill.classList.remove("hidden");
+                    if (exp.daysRemaining < 0) daysPill.textContent = t.expiryExpiredAgo(exp.daysRemaining);
+                    else if (exp.daysRemaining === 0) daysPill.textContent = t.expiryToday;
+                    else daysPill.textContent = t.expiryDaysLeft(exp.daysRemaining);
+                } else {
+                    daysPill.classList.add("hidden");
+                }
+
+                if (exp.status === "expired") {
+                    expiryCard.classList.add("bg-rose-50", "border-rose-300", "text-rose-950");
+                    expiryIcon.className = "w-12 h-12 rounded-2xl bg-rose-600 text-white flex items-center justify-center text-xl font-extrabold shrink-0";
+                    expiryIcon.textContent = "⛔";
+                    daysPill.className = "text-xs font-extrabold px-3 py-1 rounded-full shrink-0 bg-rose-200/90 text-rose-950";
+                } else if (exp.status === "expiring_soon") {
+                    expiryCard.classList.add("bg-amber-50", "border-amber-300", "text-amber-950");
+                    expiryIcon.className = "w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-xl font-extrabold shrink-0";
+                    expiryIcon.textContent = "⚠️";
+                    daysPill.className = "text-xs font-extrabold px-3 py-1 rounded-full shrink-0 bg-amber-200/90 text-amber-950";
+                } else if (exp.status === "fresh") {
+                    expiryCard.classList.add("bg-emerald-50", "border-emerald-300", "text-emerald-950");
+                    expiryIcon.className = "w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-xl font-extrabold shrink-0";
+                    expiryIcon.textContent = "📅";
+                    daysPill.className = "text-xs font-extrabold px-3 py-1 rounded-full shrink-0 bg-emerald-200/90 text-emerald-950";
+                } else {
+                    expiryCard.classList.add("bg-slate-50", "border-slate-300", "text-slate-900");
+                    expiryIcon.className = "w-12 h-12 rounded-2xl bg-slate-700 text-white flex items-center justify-center text-xl font-extrabold shrink-0";
+                    expiryIcon.textContent = "🔍";
+                    daysPill.className = "text-xs font-extrabold px-3 py-1 rounded-full shrink-0 bg-slate-200 text-slate-800";
+                }
+            }
+
+            // Personal Filters Evaluation
+            const personalAlerts = [];
+            const fullSearchText = `${r.name} ${r.rawIngredients} ${(r.allergens || []).join(" ")}`.toLowerCase();
+            const sugarsVal = isMeal ? 0 : Number(r.nutriments?.sugars_100g || 0);
+
+            if (state.activeFilters.has("halal") && halalEval.status !== "halal") {
+                personalAlerts.push(`${t.filters.halal}: ${t.halalTitles[halalEval.status]}`);
+            }
+            if (state.activeFilters.has("gluten") && /(gluten|wheat|blé|barley|orge|rye|seigle|bread|pain|pasta)/i.test(fullSearchText)) {
+                personalAlerts.push(`${t.filters.gluten}: Gluten / Wheat detected`);
+            }
+            if (state.activeFilters.has("lactose") && /(milk|lait|lactose|whey|lactosérum|cream|crème|butter|beurre|cheese|fromage|yogurt)/i.test(fullSearchText)) {
+                personalAlerts.push(`${t.filters.lactose}: Dairy / Milk detected`);
+            }
+            if (state.activeFilters.has("lowSugar") && sugarsVal > 12) {
+                personalAlerts.push(`${t.filters.lowSugar}: ${sugarsVal.toFixed(1)}g / 100g`);
+            }
+            if (state.activeFilters.has("nuts") && /(nut|noisette|almond|amande|peanut|arachide|walnut|noix|cashew)/i.test(fullSearchText)) {
+                personalAlerts.push(`${t.filters.nuts}: Nuts / Traces detected`);
+            }
+
+            const alertBox = document.getElementById("res-personal-alert-box");
+            const alertList = document.getElementById("res-personal-alert-list");
+            alertList.innerHTML = "";
+            if (personalAlerts.length > 0) {
+                alertBox.classList.remove("hidden");
+                personalAlerts.forEach((msg) => {
+                    const li = document.createElement("li");
+                    li.textContent = msg;
+                    alertList.appendChild(li);
+                });
+            } else {
+                alertBox.classList.add("hidden");
+            }
+
+            // Product Health Score & Allergens
+            if (!isMeal) {
+                const score = computeHealthScore(r.nutriScore, r.nutriments);
+                document.getElementById("res-score-num").textContent = score;
+                const arc = document.getElementById("res-score-arc");
+                arc.setAttribute("stroke-dasharray", `${score}, 100`);
+                arc.className = score >= 70 ? "text-emerald-500" : score >= 45 ? "text-amber-500" : "text-rose-500";
+
+                document.getElementById("res-health-summary").textContent =
+                    score >= 70 ? t.healthVerdicts.good : score >= 45 ? t.healthVerdicts.moderate : t.healthVerdicts.limit;
+                document.getElementById("res-nutri-tag").textContent = `Nutri-Score: ${r.nutriScore}`;
+                document.getElementById("res-nova-tag").textContent = `NOVA: ${r.novaGroup}`;
+
+                const allergenBox = document.getElementById("res-allergen-tags");
+                allergenBox.innerHTML = "";
+                if (!r.allergens || r.allergens.length === 0) {
+                    allergenBox.innerHTML = `<span class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">✓ ${t.noAllergens}</span>`;
+                } else {
+                    r.allergens.forEach((al) => {
+                        const tag = document.createElement("span");
+                        tag.className = "text-xs font-bold text-rose-800 bg-rose-50 border border-rose-200 px-3 py-1 rounded-full uppercase";
+                        tag.textContent = `⚠️ ${al}`;
+                        allergenBox.appendChild(tag);
+                    });
+                }
+            }
+
+            // Ingredients / Cooked Dish Items List
+            document.getElementById("res-ingredients-heading").textContent = isMeal
+                ? t.ingredientsHeadingMeal
+                : t.ingredientsHeadingProduct;
+
+            const rawBox = document.getElementById("res-raw-ingredients-box");
+            rawBox.dir = isMeal ? t.dir : "ltr";
+            rawBox.textContent = r.rawIngredients || "—";
+
+            const items = r.aiAnalyzedItems || parseIngredientsList(r.rawIngredients, state.lang);
+            document.getElementById("res-ingredients-count").textContent = `${items.length}`;
+
+            const decodedList = document.getElementById("res-decoded-ingredients");
+            decodedList.innerHTML = "";
+            items.forEach((item) => {
+                const dotColor =
+                    item.status === "red" ? "bg-rose-500" : item.status === "amber" ? "bg-amber-500" : "bg-emerald-500";
+                const row = document.createElement("div");
+                row.className = "rounded-2xl bg-slate-50 border border-slate-200/80 p-3 flex items-start justify-between gap-3";
+                row.innerHTML = `
+          <div class="space-y-0.5">
+            <div class="text-xs sm:text-sm font-extrabold text-slate-900" dir="${isMeal ? t.dir : "ltr"}">${item.name}</div>
+            <div class="text-xs text-slate-600">${item.explanation}</div>
+          </div>
+          <span class="w-3 h-3 rounded-full shrink-0 mt-1 ${dotColor}"></span>
+        `;
+                decodedList.appendChild(row);
+            });
+
+            // Nutrition Table
+            document.getElementById("res-nutrition-heading").textContent = isMeal
+                ? t.nutritionHeadingMeal
+                : t.nutritionHeadingProduct;
+
+            const nutriContainer = document.getElementById("res-nutrition-list");
+            nutriContainer.innerHTML = "";
+
+            if (isMeal && r.mealMacros) {
+                const m = r.mealMacros;
+                const mealRows = [
+                    { key: "protein", val: `${m.protein.toFixed(1)} g`, pct: Math.min(100, (m.protein / 60) * 100), color: "bg-amber-500" },
+                    { key: "energy", val: `${Math.round(m.kcal)} kcal`, pct: Math.min(100, (m.kcal / 900) * 100), color: "bg-blue-500" },
+                    { key: "carbs", val: `${m.carbs.toFixed(1)} g`, pct: Math.min(100, (m.carbs / 100) * 100), color: "bg-emerald-500" },
+                    { key: "fat", val: `${m.fat.toFixed(1)} g`, pct: Math.min(100, (m.fat / 40) * 100), color: "bg-orange-500" }
+                ];
+                mealRows.forEach((nr) => {
+                    const div = document.createElement("div");
+                    div.className = "space-y-1";
+                    div.innerHTML = `
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span class="text-slate-700">${t.nutriLabels[nr.key]}</span>
+              <span class="text-slate-900 font-mono" dir="ltr">${nr.val}</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div class="h-full rounded-full ${nr.color} transition-all duration-500" style="width: ${Math.max(8, nr.pct)}%"></div>
+            </div>
+          `;
+                    nutriContainer.appendChild(div);
+                });
+            } else {
+                const n = r.nutriments || {};
+                const nutriRows = [
+                    { key: "energy", val: n["energy-kcal_100g"] != null ? `${Math.round(n["energy-kcal_100g"])} kcal` : "0 kcal", pct: Math.min(100, ((n["energy-kcal_100g"] || 0) / 600) * 100), color: "bg-blue-500" },
+                    { key: "fat", val: n.fat_100g != null ? `${Number(n.fat_100g).toFixed(1)} g` : "0.0 g", pct: Math.min(100, ((n.fat_100g || 0) / 35) * 100), color: (n.fat_100g || 0) > 20 ? "bg-amber-500" : "bg-emerald-500" },
+                    { key: "saturatedFat", val: n["saturated-fat_100g"] != null ? `${Number(n["saturated-fat_100g"]).toFixed(1)} g` : "0.0 g", pct: Math.min(100, ((n["saturated-fat_100g"] || 0) / 10) * 100), color: (n["saturated-fat_100g"] || 0) > 5 ? "bg-rose-500" : "bg-emerald-500" },
+                    { key: "sugars", val: n.sugars_100g != null ? `${Number(n.sugars_100g).toFixed(1)} g` : "0.0 g", pct: Math.min(100, ((n.sugars_100g || 0) / 30) * 100), color: (n.sugars_100g || 0) > 15 ? "bg-rose-500" : "bg-emerald-500" },
+                    { key: "protein", val: n.proteins_100g != null ? `${Number(n.proteins_100g).toFixed(1)} g` : "0.0 g", pct: Math.min(100, ((n.proteins_100g || 0) / 25) * 100), color: "bg-emerald-500" },
+                    { key: "salt", val: n.salt_100g != null ? `${Number(n.salt_100g).toFixed(2)} g` : "0.00 g", pct: Math.min(100, ((n.salt_100g || 0) / 2.5) * 100), color: (n.salt_100g || 0) > 1.5 ? "bg-rose-500" : (n.salt_100g || 0) > 0.8 ? "bg-amber-500" : "bg-emerald-500" }
+                ];
+                nutriRows.forEach((nr) => {
+                    const div = document.createElement("div");
+                    div.className = "space-y-1";
+                    div.innerHTML = `
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span class="text-slate-700">${t.nutriLabels[nr.key]}</span>
+              <span class="text-slate-900 font-mono" dir="ltr">${nr.val}</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div class="h-full rounded-full ${nr.color} transition-all duration-500" style="width: ${Math.max(6, nr.pct)}%"></div>
+            </div>
+          `;
+                    nutriContainer.appendChild(div);
+                });
+            }
+        }
+
+        function openReportScreen() {
+            document.getElementById("scanner-screen").classList.add("hidden");
+            document.getElementById("result-screen").classList.remove("hidden");
+            window.scrollTo({ top: 0, behavior: "instant" });
+            renderReport();
+        }
+
+        function returnToScanner() {
+            document.getElementById("result-screen").classList.add("hidden");
+            document.getElementById("scanner-screen").classList.remove("hidden");
+            document.getElementById("captured-backdrop").classList.add("hidden");
+            document.getElementById("idle-reticle").classList.remove("hidden");
+            updateModeAndLangUI();
+        }
+
+        // =========================================================================
+        // 10. Mode & Language UI Updates + Event Listeners
+        // =========================================================================
+        function updateModeAndLangUI() {
+            const t = LANG_DATA[state.lang];
+            const isMeal = state.scanMode === "meal";
+
+            document.documentElement.lang = state.lang;
+            document.documentElement.dir = t.dir;
+
+            document.getElementById("mode-product-label").textContent = t.modeProduct;
+            document.getElementById("mode-meal-label").textContent = t.modeMeal;
+            document.getElementById("barcode-lookup-btn").textContent = t.barcodeBtn;
+            document.getElementById("new-scan-text").textContent = t.newScan;
+            document.getElementById("profile-filter-title").textContent = t.profileTitle;
+            document.getElementById("res-halal-kicker").textContent = t.halalKicker;
+            document.getElementById("res-health-kicker").textContent = t.healthKicker;
+            document.getElementById("res-allergen-heading").textContent = t.allergenHeading;
+            document.getElementById("res-personal-alert-title").textContent = t.personalAlertTitle;
+
+            // Mode styling (Emerald for Store/Barcode, Amber for Cooked Meal/Protein)
+            const prodBtn = document.getElementById("mode-product-btn");
+            const mealBtn = document.getElementById("mode-meal-btn");
+            const shutter = document.getElementById("camera-shutter-btn");
+            const brandBox = document.getElementById("brand-icon-box");
+            const badge = document.getElementById("live-mode-badge");
+            const laser = document.getElementById("scan-laser-el");
+            const barcodeBar = document.getElementById("barcode-bar-wrapper");
+
+            if (isMeal) {
+                mealBtn.className = "py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer flex items-center justify-center gap-2 bg-amber-500 text-slate-950 shadow-sm";
+                prodBtn.className = "py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer flex items-center justify-center gap-2 text-slate-200 hover:text-white";
+                shutter.className = "relative shutter-pulse w-20 h-20 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center shadow-xl shadow-amber-500/30 cursor-pointer transition transform active:scale-95";
+                brandBox.className = "w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shadow-md transition-colors";
+                badge.className = "text-[10px] font-bold text-amber-400 tracking-wide";
+                badge.textContent = "COOKED MEAL • PROTEIN & MACRO AI";
+                laser.className = "scan-laser meal-laser";
+                barcodeBar.classList.add("hidden");
+
+                document.querySelectorAll(".vf-corner").forEach((c) => {
+                    c.classList.remove("border-emerald-400");
+                    c.classList.add("border-amber-400");
+                });
+                document.getElementById("reticle-product-svg").classList.add("hidden");
+                document.getElementById("reticle-meal-svg").classList.remove("hidden");
+                document.getElementById("reticle-caption").textContent = "DISH • COOKING • PROTEIN (g)";
+                document.getElementById("scanner-subtitle").textContent = state.mediaStream
+                    ? t.cameraLiveSubtitleMeal
+                    : t.scannerSubtitleMeal;
+            } else {
+                prodBtn.className = "py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer flex items-center justify-center gap-2 bg-emerald-500 text-slate-950 shadow-sm";
+                mealBtn.className = "py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer flex items-center justify-center gap-2 text-slate-200 hover:text-white";
+                shutter.className = "relative shutter-pulse w-20 h-20 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center shadow-xl shadow-emerald-500/30 cursor-pointer transition transform active:scale-95";
+                brandBox.className = "w-9 h-9 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center shadow-md transition-colors";
+                badge.className = "text-[10px] font-bold text-emerald-400 tracking-wide";
+                badge.textContent = "BARCODE + OPEN FOOD FACTS + AI";
+                laser.className = "scan-laser";
+                barcodeBar.classList.remove("hidden");
+
+                document.querySelectorAll(".vf-corner").forEach((c) => {
+                    c.classList.remove("border-amber-400");
+                    c.classList.add("border-emerald-400");
+                });
+                document.getElementById("reticle-meal-svg").classList.add("hidden");
+                document.getElementById("reticle-product-svg").classList.remove("hidden");
+                document.getElementById("reticle-caption").textContent = "EAN • QR • PACKAGE • LABEL";
+                document.getElementById("scanner-subtitle").textContent = state.mediaStream
+                    ? t.cameraLiveSubtitleProduct
+                    : t.scannerSubtitleProduct;
+            }
+
+            document.querySelectorAll(".filter-pill").forEach((pill) => {
+                const key = pill.dataset.filter;
+                pill.textContent = t.filters[key];
+            });
+
+            document.querySelectorAll(".lang-btn").forEach((btn) => {
+                const active = btn.dataset.lang === state.lang;
+                const activeBg = isMeal ? "bg-amber-500 text-slate-950" : "bg-emerald-500 text-slate-950";
+                btn.className = active
+                    ? `lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${activeBg}`
+                    : "lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white";
+            });
+
+            document.querySelectorAll(".res-lang-btn").forEach((btn) => {
+                const active = btn.dataset.lang === state.lang;
+                btn.className = active
+                    ? "res-lang-btn px-2 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-emerald-700 shadow-xs"
+                    : "res-lang-btn px-2 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600";
+            });
+
+            if (!document.getElementById("result-screen").classList.contains("hidden")) {
+                renderReport();
+            }
+        }
+
+        document.getElementById("mode-product-btn").addEventListener("click", () => {
+            state.scanMode = "product";
+            updateModeAndLangUI();
+            if (state.mediaStream) {
+                startContinuousBarcodeScanner(document.getElementById("camera-video"));
+            }
+        });
+
+        document.getElementById("mode-meal-btn").addEventListener("click", () => {
+            state.scanMode = "meal";
+            updateModeAndLangUI();
+        });
+
+        document.querySelectorAll(".lang-btn, .res-lang-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                state.lang = btn.dataset.lang;
+                updateModeAndLangUI();
+            });
+        });
+
+        document.getElementById("camera-shutter-btn").addEventListener("click", () => {
+            handleCameraShutterClick();
+        });
+
+        document.getElementById("barcode-lookup-btn").addEventListener("click", () => {
+            stopCamera();
+            lookupRealBarcode(document.getElementById("barcode-input").value);
+        });
+
+        document.getElementById("barcode-input").addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                stopCamera();
+                lookupRealBarcode(e.target.value);
+            }
+        });
+
+        function handleSelectedFile(file) {
+            if (!file) return;
+            stopCamera();
+            const reader = new FileReader();
+            reader.onload = async (ev) => {
+                const optimizedUrl = await resizeDataUrl(ev.target.result, 1280);
+                const backdrop = document.getElementById("captured-backdrop");
+                backdrop.src = optimizedUrl;
+                backdrop.classList.remove("hidden");
+                document.getElementById("idle-reticle").classList.add("hidden");
+
+                if (state.scanMode === "meal") {
+                    await analyzeCookedMealPhoto(optimizedUrl);
+                } else {
+                    await analyzeProductPhotoSmart(optimizedUrl);
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        document.getElementById("gallery-upload-input").addEventListener("change", (e) => {
+            handleSelectedFile(e.target.files?.[0]);
+            e.target.value = "";
+        });
+
+        document.getElementById("native-camera-input").addEventListener("change", (e) => {
+            handleSelectedFile(e.target.files?.[0]);
+            e.target.value = "";
+        });
+
+        document.querySelectorAll(".filter-pill").forEach((pill) => {
+            pill.addEventListener("click", () => {
+                const key = pill.dataset.filter;
+                if (state.activeFilters.has(key)) {
+                    state.activeFilters.delete(key);
+                    pill.className = "filter-pill px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer bg-slate-50 text-slate-700 border-slate-200";
+                } else {
+                    state.activeFilters.add(key);
+                    pill.className = "filter-pill px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer bg-emerald-600 text-white border-emerald-600";
+                }
+                renderReport();
+            });
+        });
+
+        document.getElementById("new-scan-btn").addEventListener("click", () => {
+            returnToScanner();
+        });
+
+        // Boot
+        updateModeAndLangUI();
+    </script>
+</body>
+
+</html>
