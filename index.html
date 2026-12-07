@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>HalalScan Global — Product & Meal Protein Scanner</title>
+    <title>NoorScan — Product & Meal Protein Scanner</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -59,7 +59,7 @@
             border-radius: 9999px;
             background: linear-gradient(90deg, transparent, #10b981, #a7f3d0, #10b981, transparent);
             box-shadow: 0 0 22px rgba(16, 185, 129, 0.95);
-            animation: scanSweep 2.1s ease-in-out infinite;
+            animation: scanSweep 1.5s ease-in-out infinite;
         }
 
         .meal-laser {
@@ -86,7 +86,7 @@
             border-radius: 9999px;
             border: 2px solid currentColor;
             opacity: 0.6;
-            animation: pulseRing 2.1s ease-out infinite;
+            animation: pulseRing 1.8s ease-out infinite;
         }
     </style>
 </head>
@@ -98,20 +98,16 @@
   ======================================================================== -->
     <div id="scanner-screen"
         class="relative flex-1 min-h-[100dvh] flex flex-col justify-between bg-slate-950 overflow-hidden">
-        <!-- Live Camera Video Stream -->
         <video id="camera-video" playsinline autoplay muted
             class="hidden absolute inset-0 w-full h-full object-cover"></video>
 
-        <!-- Captured / Uploaded Photo Backdrop -->
         <img id="captured-backdrop" src="" alt=""
             class="hidden absolute inset-0 w-full h-full object-cover opacity-50" />
 
-        <!-- Ambient Vignette -->
         <div
             class="absolute inset-0 bg-gradient-to-b from-slate-950/92 via-slate-950/35 to-slate-950/95 pointer-events-none">
         </div>
 
-        <!-- TOP HEADER: Brand + Language Switcher + Mode Toggle -->
         <header class="relative z-20 px-4 sm:px-6 pt-3.5 pb-2 max-w-2xl w-full mx-auto space-y-3">
             <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5">
@@ -124,13 +120,12 @@
                     </div>
                     <div>
                         <span
-                            class="text-base sm:text-lg font-extrabold tracking-tight text-white block leading-none">HalalScan</span>
+                            class="text-base sm:text-lg font-extrabold tracking-tight text-white block leading-none">NoorScan</span>
                         <span id="live-mode-badge" class="text-[10px] font-bold text-emerald-400 tracking-wide">BARCODE
                             + OPEN FOOD FACTS + AI</span>
                     </div>
                 </div>
 
-                <!-- Language Selector -->
                 <div class="flex items-center bg-white/10 backdrop-blur-md p-1 rounded-xl border border-white/15"
                     role="group" aria-label="Language">
                     <button type="button" data-lang="fa"
@@ -144,7 +139,6 @@
                 </div>
             </div>
 
-            <!-- DUAL MODE SWITCHER: 1) Product & Barcode | 2) Cooked Meal & Protein -->
             <div class="grid grid-cols-2 gap-1.5 bg-white/10 backdrop-blur-md p-1.5 rounded-2xl border border-white/15">
                 <button type="button" id="mode-product-btn"
                     class="py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer flex items-center justify-center gap-2 bg-emerald-500 text-slate-950 shadow-sm">
@@ -159,7 +153,6 @@
             </div>
         </header>
 
-        <!-- Non-blocking Inline Toast Banner -->
         <div id="toast-box" class="hidden relative z-30 max-w-md w-full mx-auto px-4 pt-1">
             <div
                 class="rounded-2xl bg-slate-900/95 backdrop-blur border border-emerald-500/35 px-4 py-2.5 text-xs sm:text-sm text-emerald-200 font-medium text-center shadow-xl">
@@ -167,11 +160,9 @@
             </div>
         </div>
 
-        <!-- CENTER VIEWFINDER FRAME -->
         <main class="relative z-20 flex-1 flex flex-col items-center justify-center px-5 py-2">
             <div id="viewfinder-box"
                 class="relative w-64 h-64 sm:w-72 sm:h-72 rounded-3xl border border-white/20 bg-white/[0.03] backdrop-blur-[2px] flex flex-col items-center justify-center overflow-hidden shadow-2xl">
-                <!-- 4 Corner Guides -->
                 <span
                     class="vf-corner absolute top-3.5 left-3.5 w-7 h-7 border-t-[3px] border-l-[3px] border-emerald-400 rounded-tl-xl transition-colors"></span>
                 <span
@@ -181,10 +172,8 @@
                 <span
                     class="vf-corner absolute bottom-3.5 right-3.5 w-7 h-7 border-b-[3px] border-r-[3px] border-emerald-400 rounded-br-xl transition-colors"></span>
 
-                <!-- Animated Laser -->
                 <div id="scan-laser-el" class="scan-laser"></div>
 
-                <!-- Idle Reticle Graphic -->
                 <div id="idle-reticle" class="flex flex-col items-center gap-2 text-white/50 px-4 text-center">
                     <svg id="reticle-product-svg" class="w-12 h-12" fill="none" stroke="currentColor" stroke-width="1.5"
                         viewBox="0 0 24 24">
@@ -197,10 +186,9 @@
                             d="M12 6v6m0 0v6m0-6h6m-6 0H6M4 15h16a8 8 0 01-16 0z" />
                     </svg>
                     <span id="reticle-caption" class="text-[11px] font-mono tracking-wider uppercase">EAN • QR • PACKAGE
-                        • LABEL</span>
+• LABEL</span>
                 </div>
 
-                <!-- Loading Overlay -->
                 <div id="loading-overlay"
                     class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-sm flex flex-col items-center justify-center gap-3 p-4 text-center">
                     <div id="loading-spinner"
@@ -212,18 +200,14 @@
                 </div>
             </div>
 
-            <!-- Guidance Subtitle -->
             <p id="scanner-subtitle"
                 class="mt-3.5 text-xs sm:text-sm font-semibold text-slate-200 text-center max-w-sm leading-relaxed">
                 بارکد، روی بسته یا جدول ترکیبات را اسکن کنید تا اطلاعات کامل بیاید
             </p>
         </main>
 
-        <!-- BOTTOM CONTROLS: Shutter + Upload + Barcode Lookup (hidden in Meal mode) -->
         <footer class="relative z-20 px-4 sm:px-6 pb-5 pt-2 max-w-md w-full mx-auto flex flex-col items-center gap-3">
-            <!-- Camera Action Row -->
             <div class="w-full flex items-center justify-center gap-7">
-                <!-- Gallery Upload -->
                 <label for="gallery-upload-input"
                     class="w-12 h-12 rounded-2xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white flex items-center justify-center cursor-pointer transition active:scale-95"
                     title="Upload Photo">
@@ -234,7 +218,6 @@
                 </label>
                 <input id="gallery-upload-input" type="file" accept="image/*" class="hidden" />
 
-                <!-- Primary Circular Camera Shutter Button -->
                 <button type="button" id="camera-shutter-btn"
                     class="relative shutter-pulse w-20 h-20 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center shadow-xl shadow-emerald-500/30 cursor-pointer transition transform active:scale-95"
                     aria-label="Camera Scan">
@@ -245,7 +228,6 @@
                     </svg>
                 </button>
 
-                <!-- Direct Native Mobile Camera Capture -->
                 <label for="native-camera-input"
                     class="w-12 h-12 rounded-2xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white flex items-center justify-center cursor-pointer transition active:scale-95"
                     title="Take Photo">
@@ -257,11 +239,10 @@
                 <input id="native-camera-input" type="file" accept="image/*" capture="environment" class="hidden" />
             </div>
 
-            <!-- Direct Barcode Lookup Bar (Shown in Product Mode) -->
             <div id="barcode-bar-wrapper"
                 class="w-full bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-2 flex items-center gap-2">
-                <input id="barcode-input" type="text" inputmode="numeric" dir="ltr" value="3168930175216"
-                    placeholder="EAN / Barcode (e.g. 3168930175216)"
+                <input id="barcode-input" type="text" inputmode="numeric" dir="ltr" value=""
+                    placeholder="EAN / Barcode"
                     class="flex-1 min-w-0 bg-slate-950/75 text-white placeholder-slate-400 text-xs sm:text-sm font-mono px-3 py-2 rounded-xl border border-white/10 focus:outline-none focus:border-emerald-400" />
                 <button type="button" id="barcode-lookup-btn"
                     class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold whitespace-nowrap transition cursor-pointer shadow-xs">
@@ -275,7 +256,6 @@
        SCREEN 2: REPORT SHEET (SUPPORTS BOTH PRODUCT & COOKED MEAL PROTEIN)
   ======================================================================== -->
     <div id="result-screen" class="hidden min-h-[100dvh] bg-slate-100 text-slate-900 flex flex-col">
-        <!-- Top Bar -->
         <header
             class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
             <button type="button" id="new-scan-btn"
@@ -299,9 +279,7 @@
             </div>
         </header>
 
-        <!-- Report Cards Container -->
-        <main class="flex-1 max-w-2xl w-full mx-auto px-4 sm:px-6 py-5 space-y-4 pb-12">
-            <!-- Personal Dietary & Allergy Filter Pills -->
+        <main class="flex-1 max-w-2xl w-full mx-auto px-4 sm:px-6 py-5 space-y-4 pb-16">
             <section class="bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-xs">
                 <div id="profile-filter-title" class="text-[11px] font-extrabold text-slate-500 mb-2">
                     فیلتر حساسیت و رژیم شخصی شما:
@@ -330,7 +308,6 @@
                 </div>
             </section>
 
-            <!-- Header Card (Product or Cooked Meal Title + Photo) -->
             <section
                 class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-xs flex items-start gap-4">
                 <img id="res-product-img" src="" alt="Scanned Item"
@@ -349,7 +326,6 @@
                 </div>
             </section>
 
-            <!-- COOKED MEAL PROTEIN HERO CARD (Visible only in Cooked Meal Mode) -->
             <section id="meal-protein-hero"
                 class="hidden rounded-3xl bg-gradient-to-br from-amber-500 to-orange-600 text-white p-5 sm:p-6 shadow-md space-y-4">
                 <div class="flex items-center justify-between gap-4">
@@ -370,7 +346,6 @@
                     </div>
                 </div>
 
-                <!-- 4 Macro Pills: Protein, Calories, Carbs, Fat -->
                 <div class="grid grid-cols-4 gap-2 pt-2 border-t border-white/20 text-center" dir="ltr">
                     <div class="rounded-2xl bg-black/15 p-2.5">
                         <div class="text-[10px] font-bold text-amber-100">PROTEIN</div>
@@ -391,7 +366,6 @@
                 </div>
             </section>
 
-            <!-- Halal / Haram / Mashbooh Verdict Card -->
             <section id="res-halal-card" class="rounded-3xl p-5 sm:p-6 border-2 shadow-xs space-y-3">
                 <div class="flex items-center gap-3.5">
                     <div id="res-halal-badge-icon"
@@ -406,13 +380,12 @@
                 <p id="res-halal-explanation" class="text-xs sm:text-sm leading-relaxed font-medium"></p>
             </section>
 
-            <!-- Expiry Date & Shelf-Life Checker Card -->
             <section id="res-expiry-card"
                 class="rounded-3xl p-5 sm:p-6 border-2 shadow-xs space-y-3 bg-white border-slate-200">
                 <div class="flex items-start justify-between gap-3">
                     <div class="flex items-center gap-3.5">
                         <div id="res-expiry-icon"
-                            class="w-13 h-13 w-12 h-12 rounded-2xl flex items-center justify-center text-xl font-extrabold shrink-0 bg-slate-100 text-slate-700">
+                            class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl font-extrabold shrink-0 bg-slate-100 text-slate-700">
                             📅
                         </div>
                         <div>
@@ -425,7 +398,6 @@
                         dir="ltr"></span>
                 </div>
 
-                <!-- Printed Dates / Fridge & Freezer Windows Grid -->
                 <div id="res-expiry-dates-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                     <div class="rounded-2xl bg-white/75 border border-black/10 p-3">
                         <div id="res-expiry-slot1-label" class="text-[11px] font-bold opacity-70">تاریخ انقضا (EXP /
@@ -444,7 +416,6 @@
                 <p id="res-expiry-advice" class="text-xs sm:text-sm leading-relaxed font-medium"></p>
             </section>
 
-            <!-- Personal Filter Alert Box -->
             <section id="res-personal-alert-box"
                 class="hidden rounded-2xl bg-rose-50 border border-rose-200 p-4 space-y-1.5">
                 <div id="res-personal-alert-title" class="text-xs sm:text-sm font-extrabold text-rose-900">
@@ -454,7 +425,6 @@
                     class="text-xs sm:text-sm text-rose-800 space-y-1 list-disc list-inside"></ul>
             </section>
 
-            <!-- Daily Health Score Ring + Nutri-Score + Allergens (Product Mode) -->
             <section id="product-health-card"
                 class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
                 <div class="flex items-center justify-between gap-4">
@@ -472,13 +442,12 @@
                         </div>
                     </div>
 
-                    <!-- Circular Score Ring -->
                     <div class="relative w-20 h-20 shrink-0 flex items-center justify-center">
                         <svg class="w-20 h-20 -rotate-90" viewBox="0 0 36 36">
                             <path class="text-slate-100" stroke-width="3.5" stroke="currentColor" fill="none"
                                 d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                             <path id="res-score-arc" class="text-emerald-500" stroke-dasharray="70, 100"
-                                stroke-width="3.5" stroke-linecap="round" stroke="currentColor" fill="none"
+                                stroke-width="3.5" stroke-linecap="round" stroke-dasharray-off stroke="currentColor" fill="none"
                                 d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                         </svg>
                         <div class="absolute inset-0 flex flex-col items-center justify-center">
@@ -488,7 +457,6 @@
                     </div>
                 </div>
 
-                <!-- Allergens Row -->
                 <div class="pt-3 border-t border-slate-100 space-y-2">
                     <div id="res-allergen-heading" class="text-xs font-extrabold text-slate-700">آلرژن‌های شناسایی‌شده:
                     </div>
@@ -496,7 +464,6 @@
                 </div>
             </section>
 
-            <!-- Ingredients Breakdown (Product Ingredients OR Detected Cooked Meal Items with Grams & Protein) -->
             <section class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-3.5">
                 <div class="flex items-center justify-between gap-2">
                     <h3 id="res-ingredients-heading" class="text-base sm:text-lg font-extrabold text-slate-900">
@@ -506,16 +473,13 @@
                         class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700"></span>
                 </div>
 
-                <!-- Raw Text / Chef Tip Box -->
                 <div id="res-raw-ingredients-box"
                     class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
                 </div>
 
-                <!-- Decoded Items List -->
                 <div id="res-decoded-ingredients" class="space-y-2.5"></div>
             </section>
 
-            <!-- Nutrition Facts Table (Per 100g for Product OR Total Meal for Cooked Food) -->
             <section class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
                 <h3 id="res-nutrition-heading" class="text-base sm:text-lg font-extrabold text-slate-900">
                     جدول ارزش غذایی واقعی (در ۱۰۰ گرم)
@@ -528,9 +492,6 @@
     <canvas id="frame-capture-canvas" class="hidden"></canvas>
 
     <script>
-        // =========================================================================
-        // 1. Multilingual Dictionary (Persian, French, English, Arabic)
-        // =========================================================================
         const LANG_DATA = {
             fa: {
                 dir: "rtl",
@@ -542,9 +503,10 @@
                 cameraLiveSubtitleMeal: "دوربین روشن است — بشقاب غذا را در کادر بگذارید و دکمه عکس را بزنید",
                 barcodeBtn: "اسکن بارکد",
                 newScan: "اسکن جدید",
-                loadingBarcode: "در حال دریافت اطلاعات واقعی محصول از دیتابیس جهانی...",
-                loadingProductImage: "در حال خواندن تاریخ انقضا، شناسایی محصول و تکمیل جدول تغذیه...",
-                loadingMealImage: "در حال تشخیص مواد غذا، محاسبه پروتئین و زمان ماندگاری...",
+                loadingBarcode: "در حال دریافت سریع اطلاعات محصول...",
+                loadingProductImage: "در حال خواندن سریع تاریخ انقضا و محصول...",
+                loadingMealImage: "در حال محاسبه سریع پروتئین و مواد غذا...",
+                wakingServer: "سرور در حال بیدار شدن است... لطفاً چند ثانیه صبر کنید.",
                 profileTitle: "فیلتر حساسیت و رژیم شخصی شما:",
                 filters: {
                     halal: "☪ حلال (Halal)",
@@ -574,7 +536,7 @@
                 expirySlot2Product: "تاریخ تولید / نوع تاریخ",
                 expirySlot1Meal: "نگهداری در یخچال (≤4°C)",
                 expirySlot2Meal: "نگهداری در فریزر",
-                expiryNotVisibleAdvice: "برای بررسی دقیق تاریخ انقضا، از قسمت چاپ‌شده (لبه بالا، پایین یا پشت بسته) یک عکس نزدیک بگیرید.",
+                expiryNotVisibleAdvice: "برای بررسی دقیق تاریخ انقضا، از قسمت چاپ‌شده یک عکس نزدیک بگیرید.",
                 expiryDaysLeft: (d) => `${d} روز مانده`,
                 expiryExpiredAgo: (d) => `${Math.abs(d)} روز گذشته`,
                 expiryToday: "امروز آخرین روز است",
@@ -606,7 +568,7 @@
                     limit: "مصرف محدود (قند، نمک یا چربی بالا)"
                 },
                 cameraUnavailableToast: "دوربین مستقیم باز نشد؛ از دکمه عکس/آپلود پایین استفاده کنید.",
-                notFoundBarcodeToast: "این بارکد پیدا نشد؛ از بسته محصول عکس بگیرید تا هوشمند بررسی شود."
+                notFoundBarcodeToast: "خطا در تحلیل یا عدم دریافت پاسخ از سرور؛ دوباره تلاش کنید."
             },
             fr: {
                 dir: "ltr",
@@ -618,9 +580,10 @@
                 cameraLiveSubtitleMeal: "Caméra active — Cadrez votre plat et appuyez sur le bouton",
                 barcodeBtn: "Scanner",
                 newScan: "Nouveau scan",
-                loadingBarcode: "Récupération des données réelles (Open Food Facts)...",
-                loadingProductImage: "Lecture de la date DLC/DDM, identification et nutrition...",
-                loadingMealImage: "Analyse des ingrédients du plat, protéines et durée de conservation...",
+                loadingBarcode: "Récupération rapide des données...",
+                loadingProductImage: "Lecture rapide de la date et du produit...",
+                loadingMealImage: "Calcul rapide des protéines et ingrédients...",
+                wakingServer: "Le serveur démarre... Veuillez patienter quelques secondes.",
                 profileTitle: "Vos filtres alimentaires et allergies :",
                 filters: {
                     halal: "☪ Halal",
@@ -650,7 +613,7 @@
                 expirySlot2Product: "Date de fabrication / Type",
                 expirySlot1Meal: "Conservation au réfrigérateur (≤4°C)",
                 expirySlot2Meal: "Conservation au congélateur",
-                expiryNotVisibleAdvice: "Pour vérifier la date limite, prenez en photo le bord imprimé, le bouchon ou le dos du paquet.",
+                expiryNotVisibleAdvice: "Photographiez la date imprimée sur le paquet pour vérifier.",
                 expiryDaysLeft: (d) => `${d} j restants`,
                 expiryExpiredAgo: (d) => `Expiré depuis ${Math.abs(d)} j`,
                 expiryToday: "Expire aujourd'hui",
@@ -682,7 +645,7 @@
                     limit: "À limiter (teneur élevée en sel, sucre ou gras)"
                 },
                 cameraUnavailableToast: "Caméra directe indisponible — importez ou prenez une photo ci-dessous.",
-                notFoundBarcodeToast: "Code-barres introuvable — prenez le paquet en photo."
+                notFoundBarcodeToast: "Erreur d'analyse serveur — veuillez réessayer."
             },
             en: {
                 dir: "ltr",
@@ -694,9 +657,10 @@
                 cameraLiveSubtitleMeal: "Camera live — Frame your cooked meal and tap shutter",
                 barcodeBtn: "Lookup",
                 newScan: "New Scan",
-                loadingBarcode: "Fetching authentic product data from Open Food Facts...",
-                loadingProductImage: "Reading expiry date, identifying product & filling nutrition...",
-                loadingMealImage: "Detecting cooked ingredients, protein & safe storage window...",
+                loadingBarcode: "Fast product lookup...",
+                loadingProductImage: "Fast expiry & product scan...",
+                loadingMealImage: "Fast protein & meal analysis...",
+                wakingServer: "Server is waking up... Please wait a few moments.",
                 profileTitle: "Your Personal Dietary & Allergy Filters:",
                 filters: {
                     halal: "☪ Halal",
@@ -726,7 +690,7 @@
                 expirySlot2Product: "Production Date / Date Type",
                 expirySlot1Meal: "Fridge Storage (≤4°C)",
                 expirySlot2Meal: "Freezer Storage",
-                expiryNotVisibleAdvice: "To check the exact expiration date, snap a close-up photo of the stamped edge, cap, or back of the package.",
+                expiryNotVisibleAdvice: "Snap a close-up photo of the stamped date to check.",
                 expiryDaysLeft: (d) => `${d} days left`,
                 expiryExpiredAgo: (d) => `Expired ${Math.abs(d)}d ago`,
                 expiryToday: "Expires today",
@@ -758,7 +722,7 @@
                     limit: "Limit intake (high sugar, salt, or saturated fat)"
                 },
                 cameraUnavailableToast: "Live camera unavailable — upload or snap a photo below.",
-                notFoundBarcodeToast: "Barcode not found — snap a photo of the package instead."
+                notFoundBarcodeToast: "Analysis failed or server busy — please try again."
             },
             ar: {
                 dir: "rtl",
@@ -770,9 +734,10 @@
                 cameraLiveSubtitleMeal: "الكاميرا نشطة — ضع الطبق في الإطار واضغط للتصوير",
                 barcodeBtn: "فحص الرمز",
                 newScan: "مسح جديد",
-                loadingBarcode: "جارٍ جلب بيانات المنتج الحقيقية من قاعدة البيانات العالمية...",
-                loadingProductImage: "جارٍ قراءة تاريخ الانتهاء والتعرف على المنتج...",
-                loadingMealImage: "جارٍ تحليل مكونات الوجبة وحساب البروتين ومدة الحفظ...",
+                loadingBarcode: "جلب سريع لبيانات المنتج...",
+                loadingProductImage: "قراءة سريعة لتاريخ الانتهاء والمنتج...",
+                loadingMealImage: "حساب سريع للبروتين والمكونات...",
+                wakingServer: "الخادم قيد التشغيل... يرجى الانتظار بضع ثوانٍ.",
                 profileTitle: "فلاتر الحساسية والنظام الغذائي الشخصي:",
                 filters: {
                     halal: "☪ حلال (Halal)",
@@ -799,10 +764,10 @@
                     meal_eat_soon: "يُفضل تناولها اليوم"
                 },
                 expirySlot1Product: "تاريخ الانتهاء (EXP / DLC)",
-                expirySlot2Product: "تاريخ الإنتاج / نوع التاريخ",
+                expirySlot2Product: "تاریخ الإنتاج / نوع التاريخ",
                 expirySlot1Meal: "الحفظ في الثلاجة (≤4°C)",
                 expirySlot2Meal: "الحفظ في المجمد (الفريزر)",
-                expiryNotVisibleAdvice: "للتحقق من تاريخ الانتهاء، التقط صورة قريبة لحافة العبوة أو الغطاء أو الجهة الخلفية.",
+                expiryNotVisibleAdvice: "التقط صورة قريبة للتاريخ المطبوع على العبوة.",
                 expiryDaysLeft: (d) => `متبقي ${d} يوم`,
                 expiryExpiredAgo: (d) => `منتهي منذ ${Math.abs(d)} يوم`,
                 expiryToday: "ينتهي اليوم",
@@ -834,32 +799,30 @@
                     limit: "يُفضل التقليل (سكر أو ملح أو دهون مرتفعة)"
                 },
                 cameraUnavailableToast: "الكاميرا المباشرة غير متاحة — استخدم زر الكاميرا أو الرفع أدناه.",
-                notFoundBarcodeToast: "البارکود غير موجود — التقط صورة للعبوة للتحليل الذكي."
+                notFoundBarcodeToast: "تعذر التحليل — يرجى المحاولة مرة أخرى."
             }
         };
 
-        // =========================================================================
-        // 2. Date Parsing & Remaining Days Helper
-        // =========================================================================
+        function clearBarcodeInput() {
+            const el = document.getElementById("barcode-input");
+            if (el) el.value = "";
+        }
+
         function computeRemainingDaysFromDateStr(dateText, isoHint = "") {
             const candidate = (isoHint || dateText || "").trim();
             if (!candidate) return null;
 
             let parsedDate = null;
-
-            // ISO YYYY-MM-DD or YYYY/MM/DD
             const isoMatch = candidate.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
             if (isoMatch) {
                 parsedDate = new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
             } else {
-                // European DD/MM/YYYY or DD.MM.YYYY or DD-MM-YY
                 const dmyMatch = candidate.match(/(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/);
                 if (dmyMatch) {
                     let year = Number(dmyMatch[3]);
                     if (year < 100) year += 2000;
                     parsedDate = new Date(year, Number(dmyMatch[2]) - 1, Number(dmyMatch[1]));
                 } else {
-                    // Month/Year MM/YYYY (end of month)
                     const myMatch = candidate.match(/^(\d{1,2})[-/.](\d{4})$/);
                     if (myMatch) {
                         parsedDate = new Date(Number(myMatch[2]), Number(myMatch[1]), 0);
@@ -916,11 +879,6 @@
             };
         }
 
-        // =========================================================================
-        // 3. Islamic Dietary & E-Code Engine
-        // =========================================================================
-        // 2. Islamic Dietary & E-Code Engine
-        // =========================================================================
         const HARAM_KEYWORDS = [
             "pork", "porc", "bacon", "ham", "jambon", "lard", "saindoux", "gelatin", "gélatine",
             "e441", "carmine", "carmin", "cochineal", "cochenille", "e120", "alcohol", "alcool",
@@ -936,15 +894,15 @@
         ];
 
         const E_CODE_DICTIONARY = {
-            "e120": { status: "haram", desc: { fa: "رنگ قرمز کارمین (استخراج‌شده از حشره)", fr: "Colorant rouge carmin issu d'insectes", en: "Red carmine dye derived from insects", ar: "ملون كارمين مستخرج من الحشرات" } },
-            "e441": { status: "haram", desc: { fa: "ژلاتین حیوانی (اغلب خوکی)", fr: "Gélatine animale (souvent porcine)", en: "Animal gelatin (frequently pork-derived)", ar: "جيلاتين حيواني (غالباً من الخنزير)" } },
-            "e471": { status: "mashbooh", desc: { fa: "امولسیفایر مونو و دی‌گلیسیرید (منشأ گیاهی یا حیوانی)", fr: "Émulsifiant pouvant être végétal ou animal", en: "Emulsifier from plant or animal fats", ar: "مستحلب قد يكون نباتياً أو حيوانياً" } },
-            "e472": { status: "mashbooh", desc: { fa: "استرهای امولسیفایر (نیازمند بررسی منشأ)", fr: "Esters émulsifiants (origine à vérifier)", en: "Emulsifier esters (source verification needed)", ar: "إسترات مستحلبة (تحتاج تحقق من المصدر)" } },
-            "e422": { status: "mashbooh", desc: { fa: "گلیسیرین (ممکن است گیاهی یا حیوانی باشد)", fr: "Glycérol (origine végétale ou animale)", en: "Glycerol (plant or animal origin)", ar: "غليسرين (نباتي أو حيواني)" } },
-            "e322": { status: "halal", desc: { fa: "لسیتین (معمولاً سویا یا آفتابگردان - گیاهی)", fr: "Lécithine (généralement soja ou tournesol)", en: "Lecithin (typically soy or sunflower)", ar: "ليسيثين (غالباً من الصويا أو دوار الشمس)" } },
-            "e330": { status: "halal", desc: { fa: "اسید سیتریک (نگهدارنده و طعم‌دهنده گیاهی)", fr: "Acide citrique (acidifiant végétal)", en: "Citric acid (plant-derived acidifier)", ar: "حمض الستريك (مادة حافظة نباتية)" } },
-            "e500": { status: "halal", desc: { fa: "کربنات سدیم / جوش شیرین (معدنی و مجاز)", fr: "Carbonates de sodium (minéral autorisé)", en: "Sodium carbonates / baking soda", ar: "كربونات الصوديوم (معدني مباح)" } },
-            "e621": { status: "halal", desc: { fa: "مونوسدیم گلوتامات (طعم‌دهنده - مصرف متعادل)", fr: "Glutamate monosodique (exhausteur de goût)", en: "Monosodium glutamate flavor enhancer", ar: "غلوتامات أحادية الصوديوم (معزز نكهة)" } }
+            "e120": { status: "haram", desc: { fa: "رنگ قرمز کارمین (حشره)", fr: "Colorant carmin (insectes)", en: "Carmine dye (insects)", ar: "ملون كارمين (حشرات)" } },
+            "e441": { status: "haram", desc: { fa: "ژلاتین حیوانی", fr: "Gélatine animale", en: "Animal gelatin", ar: "جيلاتين حيواني" } },
+            "e471": { status: "mashbooh", desc: { fa: "امولسیفایر مونو و دی‌گلیسیرید", fr: "Émulsifiant mono/diglycérides", en: "Mono/diglycerides emulsifier", ar: "مستحلب أحادي/ثنائي" } },
+            "e472": { status: "mashbooh", desc: { fa: "استرهای امولسیفایر", fr: "Esters émulsifiants", en: "Emulsifier esters", ar: "إسترات مستحلبة" } },
+            "e422": { status: "mashbooh", desc: { fa: "گلیسیرین", fr: "Glycérol", en: "Glycerol", ar: "غليسرين" } },
+            "e322": { status: "halal", desc: { fa: "لسیتین (گیاهی)", fr: "Lécithine (végétale)", en: "Lecithin (plant)", ar: "ليسيثين (نباتي)" } },
+            "e330": { status: "halal", desc: { fa: "اسید سیتریک", fr: "Acide citrique", en: "Citric acid", ar: "حمض الستريك" } },
+            "e500": { status: "halal", desc: { fa: "کربنات سدیم", fr: "Carbonates de sodium", en: "Sodium carbonates", ar: "كربونات الصوديوم" } },
+            "e621": { status: "halal", desc: { fa: "مونوسدیم گلوتامات", fr: "Glutamate monosodique", en: "MSG flavor enhancer", ar: "غلوتامات أحادية الصوديوم" } }
         };
 
         function evaluateHalalStatus(rawIngredients, labelsTags = [], lang = "fa") {
@@ -958,20 +916,20 @@
             if (foundHaram.length > 0) {
                 const listStr = [...new Set(foundHaram)].join(", ");
                 const explanations = {
-                    fa: `در ترکیبات این محصول موارد غیرمجاز شناسایی شد: (${listStr}). به همین دلیل این محصول حرام تشخیص داده می‌شود.`,
-                    fr: `Des ingrédients non autorisés ont été détectés : (${listStr}). Ce produit est classé Haram.`,
-                    en: `Prohibited ingredients were detected in the label: (${listStr}). Therefore, this product is classified as Haram.`,
-                    ar: `تم اكتشاف مكونات محرمة في الملصق: (${listStr}). لذلك يُصنف المنتج كحرام.`
+                    fa: `موارد غیرمجاز: (${listStr}) — حرام.`,
+                    fr: `Ingrédients interdits : (${listStr}) — Haram.`,
+                    en: `Prohibited items: (${listStr}) — Haram.`,
+                    ar: `مكونات محرمة: (${listStr}) — حرام.`
                 };
                 return { status: "haram", explanation: explanations[lang] };
             }
 
             if (hasHalalCert) {
                 const explanations = {
-                    fa: "این محصول دارای برچسب/گواهی حلال ثبت‌شده است و هیچ ماده حرامی در ترکیبات آن مشاهده نشد.",
-                    fr: "Ce produit possède une certification Halal enregistrée et aucun ingrédient interdit n'a été détecté.",
-                    en: "This product carries a registered Halal certification and contains no prohibited ingredients.",
-                    ar: "هذا المنتج حاصل على شهادة حلال مسجلة ولا يحتوي على أي مكونات محرمة."
+                    fa: "دارای برچسب حلال و بدون مواد حرام.",
+                    fr: "Certifié Halal et sans ingrédient interdit.",
+                    en: "Halal certified with no prohibited ingredients.",
+                    ar: "معتمد حلال وخالٍ من المكونات المحرمة."
                 };
                 return { status: "halal", explanation: explanations[lang] };
             }
@@ -979,29 +937,34 @@
             if (foundMashbooh.length > 0) {
                 const listStr = [...new Set(foundMashbooh)].join(", ");
                 const explanations = {
-                    fa: `ماده حرام قطعی دیده نشد، اما ترکیبات مشکوک (${listStr}) وجود دارد که بدون گواهی حلال ممکن است منشأ حیوانی داشته باشند.`,
-                    fr: `Aucun ingrédient Haram direct, mais présence d'additifs douteux (${listStr}) dont l'origine végétale n'est pas confirmée.`,
-                    en: `No direct Haram ingredient found, but doubtful items (${listStr}) are present whose plant vs. animal origin is unverified.`,
-                    ar: `لا توجد مكونات حرام صريحة، ولكن توجد إضافات مشبوهة (${listStr}) قد يكون مصدرها حيوانياً.`
+                    fa: `ترکیبات مشکوک: (${listStr}) — نیازمند بررسی منشأ.`,
+                    fr: `Additifs douteux : (${listStr}) — origine à vérifier.`,
+                    en: `Doubtful items: (${listStr}) — verify origin.`,
+                    ar: `إضافات مشبوهة: (${listStr}) — يُفضل التحقق من المصدر.`
                 };
                 return { status: "mashbooh", explanation: explanations[lang] };
             }
 
             const explanations = {
-                fa: "بر اساس لیست ترکیبات، تمام مواد این مورد گیاهی/معدنی یا مجاز هستند و هیچ اثری از گوشت خوک، ژلاتین یا الکل وجود ندارد.",
-                fr: "D'après la liste des ingrédients, les composants sont d'origine végétale/minérale sans porc, gélatine ni alcool.",
-                en: "Based on the listed ingredients, components are plant/mineral-based or permissible with no pork, gelatin, or alcohol.",
-                ar: "بناءً على قائمة المكونات، العناصر نباتية/معدنية أو مباحة وخالية من لحم الخنزير والجيلاتين والكحول."
+                fa: "ترکیبات مجاز؛ بدون گوشت خوک، ژلاتین یا الکل.",
+                fr: "Ingrédients autorisés ; sans porc, gélatine ni alcool.",
+                en: "Permissible ingredients; no pork, gelatin, or alcohol.",
+                ar: "مكونات مباحة؛ خالٍ من لحم الخنزير والجيلاتين والكحول."
             };
             return { status: "halal", explanation: explanations[lang] };
         }
 
-        // =========================================================================
-        // 3. Application State
-        // =========================================================================
+        function getSavedLang() {
+            try {
+                const v = localStorage.getItem("noorscan_locked_lang") || localStorage.getItem("halalscan_locked_lang");
+                if (v && LANG_DATA[v]) return v;
+            } catch (_) {}
+            return "fa";
+        }
+
         const state = {
-            lang: "fa",
-            scanMode: "product", // 'product' | 'meal'
+            lang: getSavedLang(),
+            scanMode: "product",
             activeFilters: new Set(["halal"]),
             currentReport: null,
             mediaStream: null,
@@ -1029,10 +992,51 @@
             }
         }
 
-        // =========================================================================
-        // 4. Resize Image Helper (1280px max width for sharp OCR without bloat)
-        // =========================================================================
-        function resizeDataUrl(dataUrl, maxDim = 1280) {
+        async function callBackendAnalyze(payload) {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 75000);
+            const wakeTimer = setTimeout(() => {
+                if (state.isBusy) {
+                    document.getElementById("loading-status-text").textContent = LANG_DATA[state.lang].wakingServer;
+                }
+            }, 4000);
+
+            try {
+                const response = await fetch("/api/analyze", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload),
+                    signal: controller.signal
+                });
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result.detail || result.error || `HTTP ${response.status}`);
+                }
+                return result;
+            } finally {
+                clearTimeout(timeoutId);
+                clearTimeout(wakeTimer);
+            }
+        }
+
+        function extractJsonObject(raw) {
+            if (!raw) return null;
+            if (typeof raw === "object" && !raw.result) return raw;
+            const text = typeof raw === "string" ? raw : String(raw.result || "");
+            const cleaned = text.replace(/```json/gi, "").replace(/```/g, "").trim();
+            try {
+                return JSON.parse(cleaned);
+            } catch (_) {
+                const start = cleaned.indexOf("{");
+                const end = cleaned.lastIndexOf("}");
+                if (start !== -1 && end > start) {
+                    return JSON.parse(cleaned.slice(start, end + 1));
+                }
+                throw new Error("Could not parse JSON");
+            }
+        }
+
+        function resizeDataUrl(dataUrl, maxDim = 768) {
             return new Promise((resolve) => {
                 const img = new Image();
                 img.onload = () => {
@@ -1051,16 +1055,13 @@
                     canvas.width = w;
                     canvas.height = h;
                     canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-                    resolve(canvas.toDataURL("image/jpeg", 0.88));
+                    resolve(canvas.toDataURL("image/jpeg", 0.78));
                 };
                 img.onerror = () => resolve(dataUrl);
                 img.src = dataUrl;
             });
         }
 
-        // =========================================================================
-        // 5. Camera Stream & Live Barcode Detection
-        // =========================================================================
         function stopCamera() {
             if (state.scanInterval) {
                 clearInterval(state.scanInterval);
@@ -1084,14 +1085,13 @@
         async function handleCameraShutterClick() {
             const video = document.getElementById("camera-video");
 
-            // If camera stream is active, capture current frame and analyze based on active mode
             if (state.mediaStream && video.readyState >= 2) {
                 const canvas = document.getElementById("frame-capture-canvas");
                 canvas.width = video.videoWidth;
                 canvas.height = video.videoHeight;
                 canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
-                const rawUrl = canvas.toDataURL("image/jpeg", 0.9);
-                const optimizedUrl = await resizeDataUrl(rawUrl, 1280);
+                const rawUrl = canvas.toDataURL("image/jpeg", 0.82);
+                const optimizedUrl = await resizeDataUrl(rawUrl, 768);
 
                 stopCamera();
                 const backdrop = document.getElementById("captured-backdrop");
@@ -1154,11 +1154,10 @@
                             if (codes && codes.length > 0 && codes[0].rawValue) {
                                 const raw = codes[0].rawValue.trim();
                                 stopCamera();
-                                document.getElementById("barcode-input").value = raw;
                                 await lookupRealBarcode(raw);
                             }
                         } catch (_) { }
-                    }, 320);
+                    }, 140);
                     return;
                 }
             }
@@ -1170,7 +1169,6 @@
                         if (result && result.getText && !state.isBusy && state.scanMode === "product") {
                             const raw = result.getText().trim();
                             stopCamera();
-                            document.getElementById("barcode-input").value = raw;
                             await lookupRealBarcode(raw);
                         }
                     });
@@ -1178,9 +1176,6 @@
             }
         }
 
-        // =========================================================================
-        // 6. Open Food Facts Helpers (By Barcode OR By Product Name Search)
-        // =========================================================================
         function buildProductReportFromOFF(p, barcodeFallback = "") {
             const cleanedCode = p.code || barcodeFallback || "OFF-DB";
             const productName =
@@ -1204,17 +1199,17 @@
             const offExpiryText = p.expiration_date || "";
             const offAdviceByLang = {
                 fa: offExpiryText
-                    ? "تاریخ ثبت‌شده از دیتابیس بارکد است؛ حتماً تاریخ چاپ‌شده روی بسته خودتان را هم چک کنید."
-                    : "بارکد تاریخ چاپ‌شده روی بسته شما را ندارد؛ برای خواندن دقیق EXP/DLC از لبه یا پشت بسته عکس بگیرید.",
+                    ? "تاریخ دیتابیس بارکد؛ تاریخ روی بسته را نیز بررسی کنید."
+                    : "برای تاریخ انقضا، از قسمت چاپ‌شده روی بسته عکس بگیرید.",
                 fr: offExpiryText
-                    ? "Date issue de la base code-barres ; vérifiez aussi la date imprimée sur votre paquet."
-                    : "Le code-barres ne contient pas la date de votre lot ; photographiez la date DLC/DDM sur le paquet.",
+                    ? "Date base code-barres ; vérifiez la date sur le paquet."
+                    : "Photographiez la date imprimée sur le paquet.",
                 en: offExpiryText
-                    ? "Date comes from barcode database; also verify the stamped date on your physical package."
-                    : "Barcodes do not carry batch dates; snap a photo of the stamped EXP/DLC date on your package.",
+                    ? "Barcode DB date; verify stamped date on package."
+                    : "Snap a photo of the stamped date on your package.",
                 ar: offExpiryText
-                    ? "التاريخ من قاعدة بيانات الباركود؛ يرجى مطابقته مع التاريخ المطبوع على عبوتك."
-                    : "الباركود لا يتضمن تاريخ الدفعة؛ التقط صورة للتاريخ المطبوع على العبوة للتحقق الدقيق."
+                    ? "تاريخ قاعدة البيانات؛ تحقق من التاريخ المطبوع."
+                    : "التقط صورة للتاريخ المطبوع على العبوة."
             };
 
             return {
@@ -1259,11 +1254,10 @@
 
         async function fetchOFFBySearchTerm(query) {
             if (!query || !query.trim()) return null;
-            const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query.trim())}&search_simple=1&action=process&json=1&page_size=3`;
+            const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query.trim())}&search_simple=1&action=process&json=1&page_size=2`;
             const res = await fetch(url);
             const json = await res.json();
             if (json && Array.isArray(json.products) && json.products.length > 0) {
-                // Prefer product that has nutriments & ingredients populated
                 const best = json.products.find((item) => item.ingredients_text || item.nutriments?.["energy-kcal_100g"]) || json.products[0];
                 return buildProductReportFromOFF(best, best.code || "");
             }
@@ -1272,6 +1266,7 @@
 
         async function lookupRealBarcode(barcodeRaw) {
             const cleaned = String(barcodeRaw || "").replace(/\s+/g, "").trim();
+            clearBarcodeInput();
             if (!cleaned) return;
 
             if (/^https?:\/\//i.test(cleaned)) {
@@ -1310,13 +1305,9 @@
             }
         }
 
-        // =========================================================================
-        // 7. MODE 1: Smart Product Photo Analyzer (Barcode + Vision + Auto OFF DB)
-        // =========================================================================
         async function analyzeProductPhotoSmart(dataUrl) {
             setLoading(true, LANG_DATA[state.lang].loadingProductImage);
 
-            // Step 1: Try browser BarcodeDetector / ZXing on the photo first
             let detectedCode = null;
             try {
                 const img = new Image();
@@ -1339,7 +1330,7 @@
             } catch (_) { }
 
             if (detectedCode && /^\d{8,14}$/.test(detectedCode)) {
-                document.getElementById("barcode-input").value = detectedCode;
+                clearBarcodeInput();
                 const directOff = await fetchOFFByBarcode(detectedCode);
                 if (directOff && (directOff.rawIngredients || directOff.nutriments?.["energy-kcal_100g"] != null)) {
                     state.currentReport = directOff;
@@ -1349,7 +1340,6 @@
                 }
             }
 
-            // Step 2: Ask Gemini Vision to extract product name, brand, barcode, visible ingredients & nutrition
             const base64Data = dataUrl.split(",")[1];
             const mimeType = dataUrl.substring(dataUrl.indexOf(":") + 1, dataUrl.indexOf(";")) || "image/jpeg";
             const targetLangNames = {
@@ -1360,70 +1350,40 @@
             };
             const todayIso = new Date().toISOString().slice(0, 10);
 
-            const prompt = `Analyze this food/product packaging photo carefully (front, back, cap, or stamped edges). Today's date is ${todayIso}.
-1. Identify the exact product name, brand, and any visible barcode digits.
-2. Carefully inspect the entire image for any printed production date (MFG/PROD/FAB) and expiration / best-before dates (EXP, DLC, DDM, Use By, Best Before, À consommer jusqu'au, À consommer de préférence avant le). Calculate days_remaining relative to ${todayIso} if a date is visible.
-3. Transcribe any visible ingredients or nutrition facts. If the photo only shows the front of the package or partial label, still provide your best standard nutritional estimate per 100g for that exact commercial product so no fields are left null.
-Respond ONLY with valid JSON:
+            const prompt = `Fast scan of food/product image. Today: ${todayIso}. Output ONLY compact JSON (short strings):
 {
-  "productName": "exact product name",
-  "brand": "brand name",
-  "searchQuery": "brand + product name in French or English for database search",
-  "barcode": "digits if visible or empty string",
+  "productName": "name",
+  "brand": "brand",
+  "searchQuery": "brand + product",
+  "barcode": "",
   "expiry_found": boolean,
-  "expiry_date_text": "exact printed expiration date string or empty string",
-  "expiry_iso_date": "YYYY-MM-DD if parseable or empty string",
-  "production_date_text": "exact printed production date if visible or empty string",
+  "expiry_date_text": "",
+  "expiry_iso_date": "",
+  "production_date_text": "",
   "expiry_type": "use_by" or "best_before" or "unknown",
   "expiry_status": "fresh" or "expiring_soon" or "expired" or "not_visible",
   "days_remaining": integer or null,
-  "expiry_advice": "concise plain-language advice in ${targetLangNames[state.lang]} about safety or after-opening storage",
-  "rawIngredientsText": "visible or standard known ingredients list for this product",
+  "expiry_advice": "short advice in ${targetLangNames[state.lang]}",
+  "rawIngredientsText": "ingredients",
   "halalStatus": "halal" or "haram" or "mashbooh",
-  "halalReason": "clear explanation in ${targetLangNames[state.lang]}",
+  "halalReason": "short reason in ${targetLangNames[state.lang]}",
   "nutriScoreEstimate": "A, B, C, D, or E",
-  "allergens": ["list of allergens"],
-  "ingredientsBreakdown": [
-    {
-      "name": "ingredient name",
-      "status": "green" or "amber" or "red",
-      "explanation": "short explanation in ${targetLangNames[state.lang]}"
-    }
-  ],
-  "nutritionPer100g": {
-    "energyKcal": number,
-    "fat": number,
-    "saturatedFat": number,
-    "carbs": number,
-    "sugars": number,
-    "protein": number,
-    "salt": number
-  }
+  "allergens": [],
+  "ingredientsBreakdown": [{"name": "item", "status": "green" or "amber" or "red", "explanation": "short in ${targetLangNames[state.lang]}"}],
+  "nutritionPer100g": {"energyKcal": 0, "fat": 0, "saturatedFat": 0, "carbs": 0, "sugars": 0, "protein": 0, "salt": 0}
 }`;
 
-            const apiKey = "";
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
             try {
-                const response = await fetch(apiUrl, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        contents: [{
-                            role: "user",
-                            parts: [
-                                { text: prompt },
-                                { inlineData: { mimeType, data: base64Data } }
-                            ]
-                        }],
-                        generationConfig: { responseMimeType: "application/json" }
-                    })
+                const rawApiRes = await callBackendAnalyze({
+                    mode: "label",
+                    language: state.lang,
+                    image_base64: base64Data,
+                    mime_type: mimeType,
+                    notes: prompt
                 });
 
-                const result = await response.json();
-                const rawJsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (!rawJsonText) throw new Error("Empty AI response");
-                const parsed = JSON.parse(rawJsonText);
+                const parsed = extractJsonObject(rawApiRes);
+                clearBarcodeInput();
 
                 const aiExpiryData = {
                     expiry_found: Boolean(parsed.expiry_found),
@@ -1436,7 +1396,6 @@ Respond ONLY with valid JSON:
                     expiry_advice: parsed.expiry_advice || ""
                 };
 
-                // Step 3: Cross-check Open Food Facts using AI-extracted barcode OR product searchQuery to get real DB values!
                 let offMatch = null;
                 if (parsed.barcode && /^\d{8,14}$/.test(parsed.barcode.trim())) {
                     offMatch = await fetchOFFByBarcode(parsed.barcode.trim());
@@ -1446,7 +1405,6 @@ Respond ONLY with valid JSON:
                 }
 
                 if (offMatch && (offMatch.rawIngredients || offMatch.nutriments?.["energy-kcal_100g"] != null)) {
-                    // Merge uploaded photo if OFF lacks image, preserve AI-detected printed expiry date, and keep full real OFF nutrition & ingredients
                     if (!offMatch.imageUrl) offMatch.imageUrl = dataUrl;
                     if (aiExpiryData.expiry_found || aiExpiryData.expiry_advice) {
                         offMatch.rawExpiry = aiExpiryData;
@@ -1458,12 +1416,11 @@ Respond ONLY with valid JSON:
                     return;
                 }
 
-                // Step 4: Fallback to Vision AI full structured result (guaranteed populated nutrition & ingredients)
                 const n = parsed.nutritionPer100g || {};
                 state.currentReport = {
                     reportType: "product",
-                    sourceType: "Vision AI + Product Knowledge",
-                    barcode: parsed.barcode || detectedCode || "PACKAGE-SCAN",
+                    sourceType: "Vision AI",
+                    barcode: parsed.barcode || detectedCode || "SCAN",
                     name: parsed.productName || "Scanned Product",
                     brand: parsed.brand || "Product Scan",
                     imageUrl: dataUrl,
@@ -1493,13 +1450,10 @@ Respond ONLY with valid JSON:
                 openReportScreen();
             } catch (err) {
                 setLoading(false);
-                showToast(LANG_DATA[state.lang].notFoundBarcodeToast);
+                showToast(err.message || LANG_DATA[state.lang].notFoundBarcodeToast);
             }
         }
 
-        // =========================================================================
-        // 8. MODE 2: Cooked Meal & Cooking Ingredients Protein Analyzer
-        // =========================================================================
         async function analyzeCookedMealPhoto(dataUrl) {
             setLoading(true, LANG_DATA[state.lang].loadingMealImage);
 
@@ -1512,69 +1466,50 @@ Respond ONLY with valid JSON:
                 ar: "Arabic (العربية)"
             };
 
-            const prompt = `You are an expert culinary nutritionist and food safety analyzer. Examine this photo of a cooked meal, dish, or cooking ingredients.
-Identify every visible food component, estimate its portion weight in grams, and calculate its Protein (g), Calories (kcal), Carbs (g), and Fat (g). Also evaluate Islamic Halal status AND safe fridge/freezer shelf-life windows.
-Respond ONLY with valid JSON:
+            const prompt = `Fast cooked meal nutrition & protein scan. Output ONLY compact JSON (short strings) in ${targetLangNames[state.lang]}:
 {
-  "dishName": "clear name of the dish in ${targetLangNames[state.lang]}",
-  "portionSummary": "estimated total portion weight and meal type in ${targetLangNames[state.lang]}",
-  "totalProteinGrams": number,
-  "totalCaloriesKcal": number,
-  "totalCarbsGrams": number,
-  "totalFatGrams": number,
-  "fridge_shelf_life": "e.g. 2–3 days at ≤4°C translated into ${targetLangNames[state.lang]}",
-  "freezer_shelf_life": "e.g. Up to 2 months translated into ${targetLangNames[state.lang]}",
+  "dishName": "dish name",
+  "portionSummary": "weight & portion",
+  "totalProteinGrams": 0,
+  "totalCaloriesKcal": 0,
+  "totalCarbsGrams": 0,
+  "totalFatGrams": 0,
+  "totalSugarsGrams": 0,
+  "totalSaltGrams": 0,
+  "fridge_shelf_life": "2-3 days (<=4°C)",
+  "freezer_shelf_life": "1-2 months",
   "freshness_status": "fresh" or "eat_soon",
-  "storage_advice": "concise food safety & reheating advice in ${targetLangNames[state.lang]}",
+  "storage_advice": "short advice",
   "halalStatus": "halal" or "haram" or "mashbooh",
-  "halalReason": "explanation in ${targetLangNames[state.lang]}",
-  "nutritionTip": "practical fitness/protein & cooking tip in ${targetLangNames[state.lang]}",
-  "allergens": ["any detected allergens like dairy, gluten, eggs, nuts"],
-  "detectedFoods": [
-    {
-      "name": "food item name in ${targetLangNames[state.lang]}",
-      "estimatedGrams": number,
-      "proteinGrams": number,
-      "caloriesKcal": number,
-      "status": "green" or "amber" or "red",
-      "detail": "short nutritional breakdown in ${targetLangNames[state.lang]}"
-    }
-  ]
+  "halalReason": "short reason",
+  "nutritionTip": "short tip",
+  "allergens": [],
+  "detectedFoods": [{"name": "food", "estimatedGrams": 0, "proteinGrams": 0, "caloriesKcal": 0, "status": "green" or "amber" or "red", "detail": "short"}]
 }`;
 
-            const apiKey = "";
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
             try {
-                const response = await fetch(apiUrl, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        contents: [{
-                            role: "user",
-                            parts: [
-                                { text: prompt },
-                                { inlineData: { mimeType, data: base64Data } }
-                            ]
-                        }],
-                        generationConfig: { responseMimeType: "application/json" }
-                    })
+                const rawApiRes = await callBackendAnalyze({
+                    mode: "meal",
+                    language: state.lang,
+                    image_base64: base64Data,
+                    mime_type: mimeType,
+                    notes: prompt
                 });
 
-                const result = await response.json();
-                const rawJsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (!rawJsonText) throw new Error("Empty meal AI response");
-                const parsed = JSON.parse(rawJsonText);
+                const parsed = extractJsonObject(rawApiRes);
+                clearBarcodeInput();
 
                 const foods = Array.isArray(parsed.detectedFoods) ? parsed.detectedFoods : [];
                 const totalProtein = Number(parsed.totalProteinGrams ?? foods.reduce((s, x) => s + Number(x.proteinGrams || 0), 0));
                 const totalKcal = Number(parsed.totalCaloriesKcal ?? foods.reduce((s, x) => s + Number(x.caloriesKcal || 0), 0));
                 const totalCarbs = Number(parsed.totalCarbsGrams ?? 0);
                 const totalFat = Number(parsed.totalFatGrams ?? 0);
+                const totalSugars = Number(parsed.totalSugarsGrams ?? 0);
+                const totalSalt = Number(parsed.totalSaltGrams ?? 0);
 
                 state.currentReport = {
                     reportType: "meal",
-                    sourceType: "Cooked Meal Vision AI",
+                    sourceType: "Meal Vision AI",
                     barcode: `${Math.round(totalProtein)}g PROTEIN`,
                     name: parsed.dishName || "Cooked Meal Analysis",
                     brand: parsed.portionSummary || "Estimated Portion Breakdown",
@@ -1595,7 +1530,9 @@ Respond ONLY with valid JSON:
                         protein: totalProtein,
                         kcal: totalKcal,
                         carbs: totalCarbs,
-                        fat: totalFat
+                        fat: totalFat,
+                        sugars: totalSugars,
+                        salt: totalSalt
                     },
                     aiAnalyzedItems: foods.map((f) => ({
                         name: `${f.name} (~${f.estimatedGrams || 0}g) — ${Number(f.proteinGrams || 0).toFixed(1)}g Protein`,
@@ -1608,13 +1545,10 @@ Respond ONLY with valid JSON:
                 openReportScreen();
             } catch (err) {
                 setLoading(false);
-                showToast(LANG_DATA[state.lang].notFoundBarcodeToast);
+                showToast(err.message || LANG_DATA[state.lang].notFoundBarcodeToast);
             }
         }
 
-        // =========================================================================
-        // 9. Render Report Screen (Handles Both Product & Cooked Meal Views)
-        // =========================================================================
         function computeHealthScore(nutriScore, nutriments) {
             const map = { A: 92, B: 78, C: 60, D: 42, E: 24 };
             if (map[nutriScore]) return map[nutriScore];
@@ -1672,7 +1606,6 @@ Respond ONLY with valid JSON:
             const t = LANG_DATA[state.lang];
             const isMeal = r.reportType === "meal";
 
-            // Header
             document.getElementById("res-barcode-tag").textContent = r.barcode;
             document.getElementById("res-data-source-tag").textContent = r.sourceType;
             document.getElementById("res-product-name").textContent = r.name;
@@ -1686,7 +1619,6 @@ Respond ONLY with valid JSON:
                 prodImg.classList.add("hidden");
             }
 
-            // Toggle Meal Protein Hero Card vs Product Health Score Card
             const mealHero = document.getElementById("meal-protein-hero");
             const prodHealthCard = document.getElementById("product-health-card");
 
@@ -1705,7 +1637,6 @@ Respond ONLY with valid JSON:
                 prodHealthCard.classList.remove("hidden");
             }
 
-            // Halal / Haram / Mashbooh Verdict
             const halalEval = r.forcedHalal || evaluateHalalStatus(r.rawIngredients, r.labelsTags, state.lang);
             const card = document.getElementById("res-halal-card");
             const badgeIcon = document.getElementById("res-halal-badge-icon");
@@ -1728,7 +1659,6 @@ Respond ONLY with valid JSON:
             document.getElementById("res-halal-title").textContent = t.halalTitles[halalEval.status];
             document.getElementById("res-halal-explanation").textContent = halalEval.explanation;
 
-            // Expiry Date & Shelf-Life Checker Card
             const expiryCard = document.getElementById("res-expiry-card");
             const expiryIcon = document.getElementById("res-expiry-icon");
             const daysPill = document.getElementById("res-expiry-days-pill");
@@ -1807,10 +1737,9 @@ Respond ONLY with valid JSON:
                 }
             }
 
-            // Personal Filters Evaluation
             const personalAlerts = [];
             const fullSearchText = `${r.name} ${r.rawIngredients} ${(r.allergens || []).join(" ")}`.toLowerCase();
-            const sugarsVal = isMeal ? 0 : Number(r.nutriments?.sugars_100g || 0);
+            const sugarsVal = isMeal ? Number(r.mealMacros?.sugars || 0) : Number(r.nutriments?.sugars_100g || 0);
 
             if (state.activeFilters.has("halal") && halalEval.status !== "halal") {
                 personalAlerts.push(`${t.filters.halal}: ${t.halalTitles[halalEval.status]}`);
@@ -1822,7 +1751,7 @@ Respond ONLY with valid JSON:
                 personalAlerts.push(`${t.filters.lactose}: Dairy / Milk detected`);
             }
             if (state.activeFilters.has("lowSugar") && sugarsVal > 12) {
-                personalAlerts.push(`${t.filters.lowSugar}: ${sugarsVal.toFixed(1)}g / 100g`);
+                personalAlerts.push(`${t.filters.lowSugar}: ${sugarsVal.toFixed(1)}g`);
             }
             if (state.activeFilters.has("nuts") && /(nut|noisette|almond|amande|peanut|arachide|walnut|noix|cashew)/i.test(fullSearchText)) {
                 personalAlerts.push(`${t.filters.nuts}: Nuts / Traces detected`);
@@ -1842,7 +1771,6 @@ Respond ONLY with valid JSON:
                 alertBox.classList.add("hidden");
             }
 
-            // Product Health Score & Allergens
             if (!isMeal) {
                 const score = computeHealthScore(r.nutriScore, r.nutriments);
                 document.getElementById("res-score-num").textContent = score;
@@ -1869,7 +1797,6 @@ Respond ONLY with valid JSON:
                 }
             }
 
-            // Ingredients / Cooked Dish Items List
             document.getElementById("res-ingredients-heading").textContent = isMeal
                 ? t.ingredientsHeadingMeal
                 : t.ingredientsHeadingProduct;
@@ -1898,7 +1825,6 @@ Respond ONLY with valid JSON:
                 decodedList.appendChild(row);
             });
 
-            // Nutrition Table
             document.getElementById("res-nutrition-heading").textContent = isMeal
                 ? t.nutritionHeadingMeal
                 : t.nutritionHeadingProduct;
@@ -1910,9 +1836,11 @@ Respond ONLY with valid JSON:
                 const m = r.mealMacros;
                 const mealRows = [
                     { key: "protein", val: `${m.protein.toFixed(1)} g`, pct: Math.min(100, (m.protein / 60) * 100), color: "bg-amber-500" },
+                    { key: "sugars", val: `${(m.sugars || 0).toFixed(1)} g`, pct: Math.min(100, ((m.sugars || 0) / 30) * 100), color: "bg-rose-500" },
+                    { key: "salt", val: `${(m.salt || 0).toFixed(2)} g`, pct: Math.min(100, ((m.salt || 0) / 3) * 100), color: "bg-orange-500" },
                     { key: "energy", val: `${Math.round(m.kcal)} kcal`, pct: Math.min(100, (m.kcal / 900) * 100), color: "bg-blue-500" },
                     { key: "carbs", val: `${m.carbs.toFixed(1)} g`, pct: Math.min(100, (m.carbs / 100) * 100), color: "bg-emerald-500" },
-                    { key: "fat", val: `${m.fat.toFixed(1)} g`, pct: Math.min(100, (m.fat / 40) * 100), color: "bg-orange-500" }
+                    { key: "fat", val: `${m.fat.toFixed(1)} g`, pct: Math.min(100, (m.fat / 40) * 100), color: "bg-yellow-500" }
                 ];
                 mealRows.forEach((nr) => {
                     const div = document.createElement("div");
@@ -1923,7 +1851,7 @@ Respond ONLY with valid JSON:
               <span class="text-slate-900 font-mono" dir="ltr">${nr.val}</span>
             </div>
             <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-              <div class="h-full rounded-full ${nr.color} transition-all duration-500" style="width: ${Math.max(8, nr.pct)}%"></div>
+              <div class="h-full rounded-full ${nr.color} transition-all duration-300" style="width: ${Math.max(8, nr.pct)}%"></div>
             </div>
           `;
                     nutriContainer.appendChild(div);
@@ -1931,12 +1859,12 @@ Respond ONLY with valid JSON:
             } else {
                 const n = r.nutriments || {};
                 const nutriRows = [
+                    { key: "protein", val: n.proteins_100g != null ? `${Number(n.proteins_100g).toFixed(1)} g` : "0.0 g", pct: Math.min(100, ((n.proteins_100g || 0) / 25) * 100), color: "bg-emerald-500" },
+                    { key: "sugars", val: n.sugars_100g != null ? `${Number(n.sugars_100g).toFixed(1)} g` : "0.0 g", pct: Math.min(100, ((n.sugars_100g || 0) / 30) * 100), color: (n.sugars_100g || 0) > 15 ? "bg-rose-500" : "bg-emerald-500" },
+                    { key: "salt", val: n.salt_100g != null ? `${Number(n.salt_100g).toFixed(2)} g` : "0.00 g", pct: Math.min(100, ((n.salt_100g || 0) / 2.5) * 100), color: (n.salt_100g || 0) > 1.5 ? "bg-rose-500" : (n.salt_100g || 0) > 0.8 ? "bg-amber-500" : "bg-emerald-500" },
                     { key: "energy", val: n["energy-kcal_100g"] != null ? `${Math.round(n["energy-kcal_100g"])} kcal` : "0 kcal", pct: Math.min(100, ((n["energy-kcal_100g"] || 0) / 600) * 100), color: "bg-blue-500" },
                     { key: "fat", val: n.fat_100g != null ? `${Number(n.fat_100g).toFixed(1)} g` : "0.0 g", pct: Math.min(100, ((n.fat_100g || 0) / 35) * 100), color: (n.fat_100g || 0) > 20 ? "bg-amber-500" : "bg-emerald-500" },
-                    { key: "saturatedFat", val: n["saturated-fat_100g"] != null ? `${Number(n["saturated-fat_100g"]).toFixed(1)} g` : "0.0 g", pct: Math.min(100, ((n["saturated-fat_100g"] || 0) / 10) * 100), color: (n["saturated-fat_100g"] || 0) > 5 ? "bg-rose-500" : "bg-emerald-500" },
-                    { key: "sugars", val: n.sugars_100g != null ? `${Number(n.sugars_100g).toFixed(1)} g` : "0.0 g", pct: Math.min(100, ((n.sugars_100g || 0) / 30) * 100), color: (n.sugars_100g || 0) > 15 ? "bg-rose-500" : "bg-emerald-500" },
-                    { key: "protein", val: n.proteins_100g != null ? `${Number(n.proteins_100g).toFixed(1)} g` : "0.0 g", pct: Math.min(100, ((n.proteins_100g || 0) / 25) * 100), color: "bg-emerald-500" },
-                    { key: "salt", val: n.salt_100g != null ? `${Number(n.salt_100g).toFixed(2)} g` : "0.00 g", pct: Math.min(100, ((n.salt_100g || 0) / 2.5) * 100), color: (n.salt_100g || 0) > 1.5 ? "bg-rose-500" : (n.salt_100g || 0) > 0.8 ? "bg-amber-500" : "bg-emerald-500" }
+                    { key: "saturatedFat", val: n["saturated-fat_100g"] != null ? `${Number(n["saturated-fat_100g"]).toFixed(1)} g` : "0.0 g", pct: Math.min(100, ((n["saturated-fat_100g"] || 0) / 10) * 100), color: (n["saturated-fat_100g"] || 0) > 5 ? "bg-rose-500" : "bg-emerald-500" }
                 ];
                 nutriRows.forEach((nr) => {
                     const div = document.createElement("div");
@@ -1947,7 +1875,7 @@ Respond ONLY with valid JSON:
               <span class="text-slate-900 font-mono" dir="ltr">${nr.val}</span>
             </div>
             <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-              <div class="h-full rounded-full ${nr.color} transition-all duration-500" style="width: ${Math.max(6, nr.pct)}%"></div>
+              <div class="h-full rounded-full ${nr.color} transition-all duration-300" style="width: ${Math.max(6, nr.pct)}%"></div>
             </div>
           `;
                     nutriContainer.appendChild(div);
@@ -1956,6 +1884,7 @@ Respond ONLY with valid JSON:
         }
 
         function openReportScreen() {
+            clearBarcodeInput();
             document.getElementById("scanner-screen").classList.add("hidden");
             document.getElementById("result-screen").classList.remove("hidden");
             window.scrollTo({ top: 0, behavior: "instant" });
@@ -1963,6 +1892,7 @@ Respond ONLY with valid JSON:
         }
 
         function returnToScanner() {
+            clearBarcodeInput();
             document.getElementById("result-screen").classList.add("hidden");
             document.getElementById("scanner-screen").classList.remove("hidden");
             document.getElementById("captured-backdrop").classList.add("hidden");
@@ -1970,9 +1900,6 @@ Respond ONLY with valid JSON:
             updateModeAndLangUI();
         }
 
-        // =========================================================================
-        // 10. Mode & Language UI Updates + Event Listeners
-        // =========================================================================
         function updateModeAndLangUI() {
             const t = LANG_DATA[state.lang];
             const isMeal = state.scanMode === "meal";
@@ -1990,7 +1917,6 @@ Respond ONLY with valid JSON:
             document.getElementById("res-allergen-heading").textContent = t.allergenHeading;
             document.getElementById("res-personal-alert-title").textContent = t.personalAlertTitle;
 
-            // Mode styling (Emerald for Store/Barcode, Amber for Cooked Meal/Protein)
             const prodBtn = document.getElementById("mode-product-btn");
             const mealBtn = document.getElementById("mode-meal-btn");
             const shutter = document.getElementById("camera-shutter-btn");
@@ -2082,6 +2008,9 @@ Respond ONLY with valid JSON:
         document.querySelectorAll(".lang-btn, .res-lang-btn").forEach((btn) => {
             btn.addEventListener("click", () => {
                 state.lang = btn.dataset.lang;
+                try {
+                    localStorage.setItem("noorscan_locked_lang", state.lang);
+                } catch (_) {}
                 updateModeAndLangUI();
             });
         });
@@ -2107,7 +2036,7 @@ Respond ONLY with valid JSON:
             stopCamera();
             const reader = new FileReader();
             reader.onload = async (ev) => {
-                const optimizedUrl = await resizeDataUrl(ev.target.result, 1280);
+                const optimizedUrl = await resizeDataUrl(ev.target.result, 768);
                 const backdrop = document.getElementById("captured-backdrop");
                 backdrop.src = optimizedUrl;
                 backdrop.classList.remove("hidden");
@@ -2150,7 +2079,6 @@ Respond ONLY with valid JSON:
             returnToScanner();
         });
 
-        // Boot
         updateModeAndLangUI();
     </script>
 </body>
